@@ -307,8 +307,13 @@ recursively. Every file in that closure must be one of:
 - Lean core;
 - Mathlib at a verified revision in its canonical repository, together with the
   exact dependencies pinned by Mathlib's manifest;
-- Tau Ceti at a verified revision in its canonical repository, together with
-  the exact dependencies pinned by Tau Ceti's manifest.
+- Tau Ceti at a tagged commit in its canonical repository, together with the
+  exact dependencies pinned by Tau Ceti's manifest. The commit must be named by
+  a toolchain tag such as `v4.36.0` or by a nightly snapshot tag
+  `main-YYYY-MM-DD`; the newest snapshot is the last line of
+  `git ls-remote --tags https://github.com/TauCetiProject/TauCeti 'main-*'`.
+  This applies whenever the project depends on Tau Ceti, from the Challenge or
+  only from the Solution.
 - CSLib at a verified revision in its canonical repository, together with the
   exact dependencies pinned by CSLib's manifest.
 
