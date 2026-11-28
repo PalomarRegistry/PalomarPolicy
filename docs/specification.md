@@ -412,11 +412,13 @@ author-facing account is
 ### Scope
 
 Confidential mode is an invited pilot. Intake is refused unless the submission
-server's confidential switch is on and the submitting GitHub account's numeric
-user ID is listed in
-[`invited-confidential.json`](../invited-confidential.json). Every refusal, for
-any reason, has the same wording, so intake cannot be used to probe which
-private repositories exist. The pilot accepts only:
+server's confidential switch is on and a Technical Maintainer has invited the
+submitting GitHub account by its numeric user ID. The invite list is a private
+setting of the submission server, not a public file, because a public list
+would hint at who has an article under review. Every refusal, for any reason,
+has the same wording, so intake cannot be used to probe which private
+repositories exist. Confidential mode is for new results only, not for new
+versions, corrections, or repairs of public entries. The pilot accepts only:
 
 - a submitted repository that is public, or private with the read-only Palomar
   Source GitHub App installed on it;
@@ -486,15 +488,17 @@ signed document cannot be recalled once downloaded.
 ### Submit publicly
 
 To publish, the author makes the repository public and presses "submit
-publicly". Palomar checks, at that moment, that the signed-in account is an
-administrator of the repository, that the repository is public, and that the
-commit is reachable, then creates an ordinary public submission of that commit.
+publicly". Palomar checks, at that moment, that the signed-in account has push
+access to the repository, as at intake, that the repository is public, and that
+the commit is reachable, then creates an ordinary public submission of that commit.
 Pressing again returns the same public submission. From there the ordinary
 pipeline applies: it re-verifies, renders, and re-reviews under the normal
 rules, and registers only with the author's ordinary consent. The public
 review may, rarely, disagree with the confidential one. Nothing public records
 that the commit was reviewed confidentially, and the confidential submission
-stays `held` until its author withdraws it.
+stays `held` until its author withdraws it. Nothing couples the two: the status
+page tells the author to withdraw the confidential submission once the public
+entry is registered.
 
 ### Withdrawal and retention
 
@@ -517,9 +521,11 @@ Retained:
 - the Git history of private state, which keeps the review text and is
   readable only by Technical Maintainers. A journal that needs it purged can
   ask, and a Technical Maintainer rewrites it;
-- the model provider's retention of review requests: OpenAI's standard
-  retention, unless the journal requires zero data retention, in which case its
-  authors' reviews use a zero-data-retention project;
+- the model provider's retention of review requests. All confidential reviews
+  are to run in one OpenAI project with zero data retention; until that project
+  exists they run in Palomar's ordinary project, under OpenAI's standard
+  retention. [Infrastructure](infrastructure.md#confidential-submissions) says
+  which is in force;
 - Namespace's and GitHub's internal logs, under their own retention policies;
 - redacted operator alerts, and any certificate already downloaded.
 

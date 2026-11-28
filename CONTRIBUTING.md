@@ -1091,9 +1091,11 @@ certificate to send to the journal. When you are ready to publish, you submit
 the same commit publicly. The binding details are in
 [the protocol specification](docs/specification.md#confidential-submissions).
 
-**Who can use it.** Confidential submission is an invited pilot. Palomar lists
-the GitHub accounts it has invited. During the pilot, a confidential
-submission must:
+**Who can use it.** Confidential submission is an invited pilot. A Technical
+Maintainer invites GitHub accounts individually; the list of invited accounts is
+kept private, since it would hint at who has an article under review. It is for
+new results only, not for new versions, corrections, or repairs of public
+entries. During the pilot, a confidential submission must:
 
 - depend only on public repositories;
 - be a plain Git tree: no submodules, no Git LFS, and no `.gitattributes`
@@ -1138,12 +1140,14 @@ Palomar has no email: your status page is the only place it tells you
 anything, so keep the status link.
 
 **Publishing.** Make your repository public, then press **Submit publicly** on
-the status page (you must be an administrator of the repository). Palomar then
+the status page (you need push access to the repository, as at intake). Palomar then
 handles that commit as an ordinary public submission: it is verified and
 reviewed again under the normal rules, and registered only if you consent as
 usual. The public review is independent and could, rarely, disagree. Nothing
 public says that the commit was first reviewed confidentially. Your
-certificates stay valid until you withdraw the confidential submission.
+certificates stay valid until you withdraw the confidential submission, which
+Palomar never does for you: once your public entry is registered, withdraw the
+confidential submission so that Palomar deletes its private copy.
 
 **Withdrawing.** Press **Withdraw** at any time; it does not affect a public
 submission you have already made. Both certificates then read `withdrawn`, and
@@ -1153,8 +1157,8 @@ review files. Some copies remain:
 
 - the Git history of Palomar's private submission state, which includes the
   review text and is readable only by Technical Maintainers;
-- OpenAI's retention of the review requests, unless your journal requires zero
-  data retention;
+- OpenAI's retention of the review requests (see
+  [the specification](docs/specification.md#withdrawal-and-retention));
 - the internal logs of Namespace and GitHub, under their own retention
   policies;
 - certificates you have already sent.

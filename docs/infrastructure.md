@@ -124,14 +124,16 @@ resources, none of which may become public:
 | GitHub App "Palomar Source" | Repository Contents read and Metadata read only, on selected repositories; its private key is a `palomar-server` Worker secret and never reaches a workflow |
 | Private R2 storage bound only to `palomar-server` | `conf/<id>/` holds the tarball, lifecycle record, certificates, and confidential error text; `conf-tombstones/<id>` holds only the identifier, dates, and cleanup state |
 | Certificate signing key | Ed25519 private key as a `palomar-server` Worker secret; its public half is in [`keys/certificates.json`](../keys/certificates.json) |
-| Intake switch `CONFIDENTIAL_INTAKE` | A `palomar-server` variable; confidential intake is refused unless it is on, and in invited mode unless the account is in [`invited-confidential.json`](../invited-confidential.json) |
+| Intake switch `CONFIDENTIAL_INTAKE` | A `palomar-server` variable: `off`, `test` (Technical Maintainers only), or `invited`; confidential intake is refused unless it is `test` or `invited` |
+| Invite list `CONFIDENTIAL_INVITES` | A private `palomar-server` setting listing invited numeric GitHub user IDs, changed by a Technical Maintainer; in `invited` mode intake is refused for any account not on it |
 
-Runs receive a one-hour presigned read of one tarball, never a token. The
+Runs receive a 24-hour presigned read of one tarball, never a token. The
 withdrawal cleanup job deletes the locations listed in the specification and
 checks each is gone; a daily scheduled run re-dispatches any tombstone whose
-cleanup is still pending. A journal that requires zero data retention from the
-model provider has its authors' reviews run in an OpenAI project with zero data
-retention.
+cleanup is still pending. All confidential reviews are to run in one OpenAI
+project with zero data retention. That project does not exist yet, so today
+confidential reviews run in Palomar's ordinary OpenAI project, under OpenAI's
+standard retention.
 
 ## Service topology
 
