@@ -292,5 +292,28 @@ jobs:
           }
           assert len({case["area"] for case in cases}) >= 6
           assert all(case["scenario"].strip() and case["reason"].strip() for case in cases)
+
+          # Confidential certificates are verified against these public keys.
+          # The file is closed so a reader can rely on every field it sees.
+          import base64
+          import hashlib
+          import re
+
+          keyset = json.loads((root / "keys/certificates.json").read_text())
+          assert set(keyset) == {"schema", "keys"}
+          assert keyset["schema"] == "palomar-certificate-keys/1"
+          key_ids = [key["key_id"] for key in keyset["keys"]]
+          assert len(key_ids) == len(set(key_ids)), "duplicate certificate key id"
+          date_time = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
+          for key in keyset["keys"]:
+              assert set(key) == {"key_id", "alg", "public_key", "not_before", "revoked_at"}, key
+              assert key["alg"] == "Ed25519"
+              raw_key = base64.b64decode(key["public_key"], validate=True)
+              assert len(raw_key) == 32
+              # The key ID is the first 16 hex characters of the SHA-256 of
+              # the raw 32-byte key, as printed in every certificate.
+              assert key["key_id"] == hashlib.sha256(raw_key).hexdigest()[:16], key["key_id"]
+              assert date_time.fullmatch(key["not_before"])
+              assert key["revoked_at"] is None or date_time.fullmatch(key["revoked_at"])
           print(f"validated {len(ids)} review steps")
           PY
