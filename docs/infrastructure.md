@@ -1,6 +1,9 @@
 # Palomar infrastructure
 
-Last reconciled against the live services on 2026-09-07.
+Last reconciled against the live services on 2026-11-30.
+
+Any pull request that adds, removes or re-scopes a credential updates the
+[credential inventory](#credentials) in the same pull request.
 
 This is the durable record of where Palomar runs, so that changing a host or
 credential is a checklist rather than an excavation. The private canonical
@@ -194,8 +197,10 @@ all, having been the one served object whose size was the registry's. Review
 scores are not a field held back from the projection either; they are not in the
 record, and `review` is `additionalProperties: false`, so a record carrying them
 fails the schema check staging already runs rather than relying on a stripping
-step that could be forgotten. The Worker has an R2 binding named `DATA` and no
-secrets. A missing or invalid current-release pointer fails closed with 503;
+step that could be forgotten. The Worker has an R2 binding named `DATA`, a D1
+binding named `QUERY` for the bounded query API, and two write-only operation
+secrets, `PALOMAR_QUERY_UPDATE_TOKEN` and `PALOMAR_AVAILABILITY_UPDATE_TOKEN`,
+described under [Credentials](#credentials). A missing or invalid current-release pointer fails closed with 503;
 there is no raw-GitHub fallback.
 
 `palomarregistry.org`, without the hyphen, is a defensive registration. It is a
@@ -205,9 +210,11 @@ separate Cloudflare zone and serves no content of its own.
 
 | Resource | Configuration source | Deployment |
 | --- | --- | --- |
-| Worker `palomar-data-staging` | `PalomarDatabase/worker/wrangler.jsonc`, top level | Manual staging deployment at its `workers.dev` URL |
-| Worker `palomar-data` | `PalomarDatabase/worker/wrangler.jsonc`, environment `production` | Manual deployment with `npx wrangler deploy --env production`; owns the `data` custom domain |
-| R2 bucket `palomar-public-data` | `PalomarDatabase` publication tooling and the Workers `DATA` binding | Snapshots are published by private GitHub Actions, not by Worker deployment |
+| Worker `palomar-data-staging` | `PalomarDatabaseTools/worker/wrangler.jsonc`, top level | Deployed automatically with production; deliberately inert, with no route, `workers.dev` URL or preview URL |
+| Worker `palomar-data` | `PalomarDatabaseTools/worker/wrangler.jsonc`, environment `production` | Deployed automatically by `deploy-worker.yml` after green CI on `PalomarDatabaseTools/main`; owns the `data` custom domain |
+| R2 bucket `palomar-public-data` | `PalomarDatabase` publication tooling and the production Worker's `DATA` binding | Snapshots are published by private GitHub Actions, not by Worker deployment |
+| R2 bucket `palomar-public-data-staging` | the staging Worker's `DATA` binding | Empty and outside the publisher's reach |
+| D1 databases `palomar-query` and `palomar-query-staging` | the `QUERY` bindings in `PalomarDatabaseTools/worker/wrangler.jsonc` | Migrations applied by an operator with Wrangler before a Worker change merges; rows written by the publisher through the Worker |
 | Worker `palomar-server` | `PalomarServer/wrangler.jsonc` | Tested, uploaded, and promoted automatically on pushes to `main` |
 | Worker `palomar-domain-redirect` | `PalomarServer/redirect/wrangler.jsonc` | Manual `npm run deploy:redirect` |
 | `www.palomar-registry.org` redirect | Cloudflare zone Redirect Rule | Managed separately from Wrangler |
@@ -222,7 +229,7 @@ can be rolled back without changing the other.
 | --- | --- | --- |
 | `palomar-registry.org` | GitHub Pages A records `185.199.108.153` through `185.199.111.153` and the corresponding AAAA set | DNS only; GitHub terminates TLS |
 | `www.palomar-registry.org` | Placeholder record used only to enter Cloudflare's proxy | Proxied; Redirect Rule answers at the edge |
-| `data.palomar-registry.org` | Worker custom domain declared by `PalomarDatabase/worker/wrangler.jsonc` | Managed by Cloudflare/Wrangler; do not recreate the retired GitHub Pages CNAME |
+| `data.palomar-registry.org` | Worker custom domain declared by `PalomarDatabaseTools/worker/wrangler.jsonc` | Managed by Cloudflare/Wrangler; do not recreate the retired GitHub Pages CNAME |
 | `submit.palomar-registry.org` | Proxied record plus the Worker route in `PalomarServer/wrangler.jsonc` | Cloudflare Worker route |
 | `palomarregistry.org`, `www.palomarregistry.org` | Worker custom domains declared by `PalomarServer/redirect/wrangler.jsonc` | Managed by Cloudflare/Wrangler |
 | `_github-pages-challenge-palomarregistry` | GitHub organization Pages verification token | DNS only |
@@ -277,47 +284,122 @@ performs the equivalent redirect with status 308.
 
 ## Credentials
 
-Never record credential values or filesystem locations here.
+**Maintenance rule.** Any pull request, in any Palomar repository, that adds,
+removes, renames or re-scopes a credential updates this inventory in the same
+pull request. A change made only in a provider dashboard gets a follow-up pull
+request the same day.
 
-| Credential | Scope and use | Held by |
-| --- | --- | --- |
-| Wrangler OAuth login | Worker scripts, routes, bindings, and read-only account inspection used for manual deployments | `kim@lean-fro.org` |
-| DNS/Redirect API token | DNS edit, zone read, and Single Redirect edit on the two Palomar zones only | `kim@lean-fro.org` |
-| R2 publisher Account API token | Object read/write/list on the single `palomar-public-data` bucket; no bucket administration, Worker deployment, DNS, registrar, or billing access | GitHub Actions in private `PalomarDatabase` |
-| Server deployment API token | Worker version upload and promotion for `palomar-server` | GitHub Actions in `PalomarServer` |
-| Registry automation token (`PALOMAR_GITHUB_TOKEN`) | Reads verification artifacts, updates private submission state, and creates and merges registration changes in the private database | GitHub Actions in private `PalomarSubmissionState` |
-| Archive token (`PALOMAR_ARCHIVE_TOKEN`) | Authenticates only as `PalomarArchivist`; creates and writes native public forks in `PalomarArchive`, manages each new fork's preservation ruleset and direct creator grant, and stars original sources after registration. A classic token needs `public_repo` and `workflow`; GitHub requires `workflow` even for a tag whose commit contains a workflow file. | GitHub Actions in private `PalomarSubmissionState` |
-| Repair token (`PALOMAR_REPAIR_TOKEN`) | Authenticates only as `palomar-repair`; creates public forks in `PalomarRepairs`, verifies their Actions policy, pushes and removes one deterministic repair branch, and opens pull requests to submitter-owned public repositories. It is a classic token with only the top-level `repo` scope: GitHub requires that scope to read a repository's Actions-permissions endpoint, while account isolation prevents access to Palomar's private repositories. | GitHub Actions in private `PalomarSubmissionState` |
-| Review-engine API key (`OPENAI_API_KEY`) | Runs the private editorial review pipeline | GitHub Actions in private `PalomarSubmissionState` |
+Never record credential values or filesystem locations here. Technical
+Maintainers should start from the complete credential inventory, which is kept
+in the private `PalomarSubmissionState` repository at
+[`docs/credentials.md`](https://github.com/PalomarRegistry/PalomarSubmissionState/blob/main/docs/credentials.md).
+This section is the public subset.
 
-The private Database repository stores only these R2 publisher secrets:
+Facts marked *unverified* are visible only in a provider dashboard and could not
+be read through an API at the last reconciliation. Secret names and storage
+locations were read from the live services. To list them, without values:
 
-- `CLOUDFLARE_ACCOUNT_ID`
-- `R2_ACCESS_KEY_ID`
-- `R2_SECRET_ACCESS_KEY`
+```sh
+CLOUDFLARE_ACCOUNT_ID=8e4d5f3bbdd2c4ab2b373721842acf9f npx wrangler secret list --name palomar-server
+gh secret list -R PalomarRegistry/<repository>          # add -e <environment> for environment secrets
+gh variable list -R PalomarRegistry/<repository>
+```
+
+### Cloudflare
+
+Account tokens for the `palomar` account are at
+<https://dash.cloudflare.com/8e4d5f3bbdd2c4ab2b373721842acf9f/api-tokens>; user
+tokens are at <https://dash.cloudflare.com/profile/api-tokens>, signed in as
+`kim@lean-fro.org`.
+
+| Dashboard name | Type | Scopes | Stored as | Used by |
+| --- | --- | --- | --- | --- |
+| Wrangler OAuth login | Wrangler OAuth session of `kim@lean-fro.org` | Wrangler's default scope set; cannot read or edit API tokens | operator machine only | `palomar-domain-redirect` deployment, D1 migrations, `wrangler secret put`, manual recovery |
+| `palomar-dns` | user token | *unverified:* Zone DNS Edit, Zone Read and Single Redirect Edit on `palomar-registry.org` and `palomarregistry.org` | operator only | DNS records and the `www` Redirect Rule |
+| **palomar worker deployment token** | account token, `palomar` | *unverified:* Account Workers Scripts Edit and Account Workers R2 Storage Read (added 2026-11-30). Must not have Workers Routes Edit | `PalomarServer` secret `CLOUDFLARE_API_TOKEN` | `PalomarServer` `test.yml` job `deploy` |
+| **PalomarDatabaseTools GitHub deploy** | account token, `palomar` | *unverified:* Account Workers Scripts Edit; Zone Workers Routes Edit on `palomar-registry.org` | `PalomarDatabaseTools` `production` environment secret `CLOUDFLARE_API_TOKEN` | `PalomarDatabaseTools` `deploy-worker.yml` |
+| **R2 publisher** (name *unverified*) | account token, `palomar`, R2 | Workers R2 Storage Bucket Item Write on `palomar-public-data` only | `PalomarDatabase` secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | `PalomarDatabase` `publish.yml`, `publish-health.yml`, `source-availability.yml`, `whole-database-sweep.yml` |
+| **palomar cost modelling** | user token | Account Analytics Read on `palomar` | `PalomarSubmissionState` secret `CLOUDFLARE_API_TOKEN` | `PalomarSubmissionState` `cost-monitor.yml` |
+
+The two deployment tokens are separate credentials owned by different
+repositories; never copy one into the other's place. Each repository that holds
+a Cloudflare credential also has the non-secret `CLOUDFLARE_ACCOUNT_ID`
+(`8e4d5f3bbdd2c4ab2b373721842acf9f`), as a repository variable in
+`PalomarServer`, `PalomarDatabase` and `PalomarSubmissionState` and as a
+`production` environment variable in `PalomarDatabaseTools`.
 
 For an R2 Account API token, select the `R2 buckets` resource scope and restrict
-it to `palomar-public-data`. The required bucket permission is
-`Workers R2 Storage Bucket Item Write`, which permits reading, writing, and
-listing objects without bucket administration. Cloudflare's S3 mapping is:
+it to the one bucket. A consumer that runs in GitHub Actions uses R2's S3 API
+and holds two derived values, not the token:
 
 - Access Key ID: the API token ID;
-- Secret Access Key: the SHA-256 digest of the API token value.
+- Secret Access Key: the lowercase hex SHA-256 digest of the API token value.
 
-The token-creation confirmation may show those two S3 values directly. Copy
-them then: the secret is not shown again. Install the mapped values as the two
-`R2_*` GitHub Actions secrets, not as Worker secrets and not in repository
-variables. Rotating the parent token requires replacing both mapped secrets.
+The token-creation confirmation shows both; copy them then, because the secret
+is not shown again. Install them as Actions secrets, never as variables.
+Rotating the parent token means replacing both. Workers reach R2 through
+bindings and need no R2 credential.
 
-The `palomar-data` Worker itself needs no credential because its R2 access is a
-binding. The publisher needs S3 credentials because it runs in GitHub Actions.
+### Shared random tokens and Worker keys
 
-The private SubmissionState repository stores these reviewer secrets:
+| Secret | Stored as | Used by |
+| --- | --- | --- |
+| `PALOMAR_QUERY_UPDATE_TOKEN` | `palomar-data` Worker secret and `PalomarDatabase` Actions secret, the same value | `PalomarDatabase` `publish.yml` and `whole-database-sweep.yml`, writing the D1 query index |
+| `PALOMAR_AVAILABILITY_UPDATE_TOKEN` | `palomar-data` and `palomar-data-staging` Worker secrets and the `PalomarDatabaseTools` `source-availability-production` environment secret, the same value | `PalomarDatabaseTools` `source-availability.yml` |
+| `TOKEN_PEPPER` | `palomar-server` Worker secret | the server's peppered State indexes and identity cookies |
 
-- `OPENAI_API_KEY`;
-- `PALOMAR_GITHUB_TOKEN`;
-- `PALOMAR_ARCHIVE_TOKEN`;
-- `PALOMAR_REPAIR_TOKEN`.
+The first two are random values of at least 32 bytes generated by an operator.
+Rotate them by putting the new value into the Worker first and then into the
+GitHub secret; the procedures are in PalomarDatabaseTools
+[`docs/operations.md`](https://github.com/PalomarRegistry/PalomarDatabaseTools/blob/main/docs/operations.md)
+and `docs/registry-query.md`. `TOKEN_PEPPER` is rotated only with the re-keying
+procedure in the PalomarServer README, "Rotating the state pepper".
+
+### GitHub
+
+| Name | Type | Scopes | Stored as | Used by |
+| --- | --- | --- | --- | --- |
+| GitHub OAuth App (name and owner *unverified*) | OAuth App, callback `https://submit.palomar-registry.org/oauth/callback` | no scopes requested | `palomar-server` Worker secrets `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | browser and dashboard sign-in, push-access checks, challenge gists |
+| **Palomar State Writer** (`palomar-state-writer`, 5858155) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmissionState` | Contents write, Actions write, Metadata read | `palomar-server` Worker secrets `STATE_APP_ID`, `STATE_APP_PRIVATE_KEY` | the server's State writes and reviewer dispatch |
+| **Palomar Verification Dispatcher** (`palomar-verification-dispatcher`, 5858166) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmission` | Actions write, Metadata read | `palomar-server` Worker secrets `SUBMISSION_APP_ID`, `SUBMISSION_APP_PRIVATE_KEY` | starting and reading verification runs |
+| **PalomarSubmissions** | fine-grained token of `kim-em`, resource owner `PalomarRegistry`; expiry *unverified* | the permission table in the PalomarSubmissionState README; no `workflow` | `PalomarSubmissionState` secret `PALOMAR_GITHUB_TOKEN` | review, registration, repair, queue sweep and alert recovery workflows |
+| Archive token (note *unverified*) | classic token of `PalomarArchivist` | `public_repo`, `workflow` | `PalomarSubmissionState` secret `PALOMAR_ARCHIVE_TOKEN` | registration, source preservation, starring |
+| Repair token (note *unverified*) | classic token of `palomar-repair` | `repo` | `PalomarSubmissionState` secret `PALOMAR_REPAIR_TOKEN` | `repairer.yml` |
+| Billing token (owner and name *unverified*) | fine-grained token, resource owner `PalomarRegistry` | organization Administration read | `PalomarSubmissionState` secret `PALOMAR_BILLING_TOKEN` | `cost-monitor.yml` |
+| Web publication token (owner and name *unverified*) | fine-grained token, resource owner `PalomarRegistry` | Contents read and write on `PalomarWeb` only | `PalomarSubmissionState` secret `PALOMAR_WEB_TOKEN` | `cost-monitor.yml`, publishing `costs.html` |
+
+The installation repository lists of both Apps are *unverified*. App private
+keys are stored as PKCS#8 (`openssl pkcs8 -topk8 -nocrypt -in key.pem`). To
+rotate one, generate a new private key in the App's settings, replace the Worker
+secret with `npx wrangler secret put`, confirm the server works, and then delete
+the old key; the App ID never changes. Every `wrangler secret put` deploys a new
+Worker version immediately.
+
+`namespace-managed-runners` is a third-party App installed on all
+`PalomarRegistry` repositories with Actions, Administration and organization
+self-hosted runner write. Palomar holds no credential for it.
+
+### OpenAI and Zulip
+
+| Name | Type | Scopes | Stored as | Used by |
+| --- | --- | --- | --- | --- |
+| `palomar-review` | OpenAI service-account key in the production project (project name **Default project** *unverified*) | that project's model access | `PalomarSubmissionState` secret `OPENAI_API_KEY` | `reviewer.yml`, through the trusted model broker only |
+| **palomar cost modelling** | OpenAI organization admin key | organization Costs read | `PalomarSubmissionState` secret `OPENAI_ADMIN_KEY` | `cost-monitor.yml` |
+| Zulip bot (name and realm *unverified*) | bot email and API key | posting to the operator stream | `PalomarSubmissionState` secrets `PALOMAR_ZULIP_EMAIL`, `PALOMAR_ZULIP_API_KEY` | `reviewer.yml` notifier, `operator-alert-recovery.yml` |
+
+The cost-monitor credentials have their own runbook in the private
+PalomarSubmissionState repository, `docs/cost-monitor.md`.
+
+### Rotation
+
+Rotate without an outage: create the replacement first, install it everywhere
+the inventory lists, run the consuming workflow, and only then revoke the old
+credential. Set GitHub secrets interactively, so the value stays out of shell
+history:
+
+```sh
+gh secret set NAME --repo PalomarRegistry/<repository>
+```
 
 The exact repository permissions for `PALOMAR_GITHUB_TOKEN`, archive-account
 guardrails, and rotation procedure are maintained in the
@@ -521,8 +603,9 @@ weekly preserves the independent whole-database check without charging it to
 each registration or conflating it with the daily published-evidence
 audit.
 
-Before changing the data Worker, deploy and check `palomar-data-staging`. Then
-deploy production and verify at least:
+A merge to `PalomarDatabaseTools/main` deploys both data Worker environments
+once its CI is green; branch protection on that `main` decides what reaches
+production. After a data Worker change, verify at least:
 
 ```sh
 curl --fail https://data.palomar-registry.org/healthz
@@ -554,7 +637,7 @@ For a data- or website-domain change, audit at least:
 | `PalomarWeb/assets/app.js` | canonical website and feed bases |
 | `PalomarWeb/{index,entry,render,404,about}.html` | CSP `connect-src`/`frame-src`, feed links, and data links |
 | `PalomarWeb/.github/workflows/*.yml` and tests | pinned public-data and website origins |
-| `PalomarDatabase/worker/wrangler.jsonc` | Worker custom domain |
+| `PalomarDatabaseTools/worker/wrangler.jsonc` | Worker custom domain |
 | `PalomarDatabase/tools/{build_feeds.py,check_published.py}` and `tests/` | website, feed, and public-data bases |
 | `PalomarDatabase/docs/*.md` | publication and render-origin runbooks |
 | `PalomarReviewer/src/palomar_reviewer/cli.py` | public website/data URLs used during registration |
@@ -585,16 +668,18 @@ repository names. Audit this inventory explicitly during an ownership,
 organization, or hostname migration.
 
 Registrar operations, payment, organization-level GitHub Pages domain
-verification, the `www` Redirect Rule, data-Worker staging/production
-deployments, creation and recovery of the `PalomarArchivist` GitHub account,
+verification, the `www` Redirect Rule, the `palomar-domain-redirect` Worker
+deployment, D1 migrations, creation and recovery of the `PalomarArchivist` GitHub account,
 creation and recovery of the `palomar-repair` GitHub account, archive- and
 repair-organization policy changes, and credential rotation are manual.
-Website, server, review, registration, source preservation, metadata repair,
-filtered-data, availability, health-check, and the two weekly sweep workflows
-are automated.
+Website, server, data Worker, review, registration, source preservation,
+metadata repair, filtered-data, availability, health-check, cost-monitor, and
+the two weekly sweep workflows are automated.
 The sweeps are where anything whose cost is the size of the registry rather than
 the size of the change has been moved, because those checks used to run once per
-registered result and the registry paid for them quadratically over its life. The
-account is
-currently using the Cloudflare Workers and R2 free tiers; usage and paid-plan
-triggers are tracked in the workspace `TODO.md`.
+registered result and the registry paid for them quadratically over its life.
+
+The Cloudflare account has the Workers Paid subscription (confirmed
+2026-08-31). The daily cost monitor prices Workers and R2 usage beyond the
+included allowances and publishes the aggregate at
+<https://palomar-registry.org/costs>.
