@@ -242,7 +242,12 @@ The Challenge should be short and readable:
 
 Choose module names that remain unambiguous, and keep their source files in the
 committed project source tree. Submitted `.lake` directories are discarded
-before verification and must not be used to hold these files.
+before verification and must not be used to hold these files. The first
+component of the Challenge and Solution module names must not be the name of a
+top-level module or directory in any dependency: Lake searches dependencies
+first, so a module named, for example, `Solution` in a project that depends on
+another `Solution` would resolve to the dependency's file. Verification refuses
+such a module, and asks for it to be renamed.
 
 #### Mechanical requirements
 
@@ -250,10 +255,14 @@ before verification and must not be used to hold these files.
   names. Every component must match `[A-Za-z_][A-Za-z0-9_']*`.
 - Palomar asks Lake for its ordered source paths and selects the first regular,
   non-symlink source file matching each module. Each selected file must lie
-  inside the Lean project.
+  inside the Lean project and outside any `.lake` directory.
 - The Challenge has a hard limit of 100 KiB and 1,000 lines. A Challenge over
   32 KiB or 300 lines receives a mechanical warning because it is harder to
   audit.
+- Each file of the rendered Challenge page must be at most 8 MiB. The page
+  carries type information for every identifier, so it is much larger than the
+  Challenge source; a Challenge whose page exceeds the limit fails verification
+  and should be split or trimmed.
 
 ### 2.3 Comparator configuration
 

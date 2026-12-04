@@ -186,7 +186,10 @@ to previously registered commits. The stricter Challenge limits remain in force.
 
 Challenge and Solution must be distinct module names. Palomar asks Lake for its
 ordered source paths and selects the first matching regular, non-symlink file
-inside the selected project. The Challenge is compiled separately against a
+inside the selected project. Verification refuses a Challenge or Solution
+module whose first name component is also a top-level module or directory of a
+dependency, and any selected file under a `.lake` directory, because Lake would
+resolve such a module to the dependency's file. The Challenge is compiled separately against a
 frozen trusted environment, and every source in its transitive closure must
 resolve to Lean core or the accepted Mathlib, Tau Ceti, and CSLib statement
 surface.
