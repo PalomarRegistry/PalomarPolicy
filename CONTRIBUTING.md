@@ -927,6 +927,17 @@ The required checks examine:
 If an informal proof account is present in any eligible narrative location, an
 additional check compares it with the actual Solution proof and its imports.
 
+The checks run in this order: classification; literature and research
+interest; metadata; statement alignment; definition fidelity; the proof
+account where there is one. Each later check sees the findings of the earlier
+ones, so a criticism is reported once, by the first check that establishes it.
+A research-interest score below the minimum always leads to `rejected`, so
+the review stops there: the remaining checks are not run, and the review gives
+the outcome, the classification and research-interest findings, and a summary
+of why. A rejected submission therefore receives no assessment of its metadata,
+statements, definitions, or proof account. A submitter who strengthens the
+result and resubmits receives a full review of the new commit.
+
 Each check uses one of three machine-readable outcomes:
 
 - `neutral`: the check identified no material problem;
@@ -1030,7 +1041,9 @@ the submission is marked `review-failed`. That is an operational state, not a
 review outcome about the submission; Palomar may investigate and rerun it.
 
 Every review includes a summary, author-facing findings, any requested
-changes, private scores and audit notes, and a machine-readable report.
+changes, private scores and audit notes, and a machine-readable report. A
+review that stopped after a research-interest rejection has no scores for the
+checks that did not run.
 
 ## 8. Privacy, registration, and rendering
 

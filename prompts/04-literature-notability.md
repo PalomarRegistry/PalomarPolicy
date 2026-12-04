@@ -13,6 +13,16 @@ has a failure outcome, and the
 finding should describe the evidentiary limit rather than claim more than the
 evidence supports.
 
+This check runs straight after classification and before the metadata,
+statement-alignment, definition-fidelity, and proof-account checks, so it sees
+none of their findings. A notability failure ends the review: those checks are
+not run, and this check's findings are what the submitter receives. Read the
+compared Challenge statements and definitions yourself. When they show that the
+selected mathematics is vacuous, or materially weaker or different from what the
+prose advertises, judge the mathematics actually stated, and say so in the
+finding. Do not otherwise report statement, definition, or metadata defects
+here; the later checks own them.
+
 Check the structured source and related-formalization facts, the narrative
 literature account, important citations, and obvious prior work. Search
 independently when browsing is available and record the sources used. Do not

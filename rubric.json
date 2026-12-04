@@ -12,6 +12,7 @@
   "mandatory_reject_below_minimum": [
     "notability"
   ],
+  "stop_after_mandatory_reject": true,
   "steps": [
     {
       "id": "classification",
@@ -29,6 +30,27 @@
         "formalization_metadata",
         "challenge_source",
         "mechanical_report"
+      ]
+    },
+    {
+      "id": "literature_notability",
+      "requires_declaration_coverage": true,
+      "prompt": "prompts/04-literature-notability.md",
+      "required": true,
+      "score_keys": [
+        "notability",
+        "literature"
+      ],
+      "inputs": [
+        "policy:CONTRIBUTING.md",
+        "policy:rubric.json",
+        "policy:prompts/materiality.md",
+        "formalization_metadata",
+        "challenge_source",
+        "project_readme",
+        "comparator_config",
+        "submission",
+        "previous_findings"
       ]
     },
     {
@@ -91,27 +113,6 @@
         "project_readme",
         "comparator_config",
         "mechanical_report",
-        "previous_findings"
-      ]
-    },
-    {
-      "id": "literature_notability",
-      "requires_declaration_coverage": true,
-      "prompt": "prompts/04-literature-notability.md",
-      "required": true,
-      "score_keys": [
-        "notability",
-        "literature"
-      ],
-      "inputs": [
-        "policy:CONTRIBUTING.md",
-        "policy:rubric.json",
-        "policy:prompts/materiality.md",
-        "formalization_metadata",
-        "challenge_source",
-        "project_readme",
-        "comparator_config",
-        "submission",
         "previous_findings"
       ]
     },

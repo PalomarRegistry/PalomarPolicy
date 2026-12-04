@@ -129,6 +129,11 @@ jobs:
           mandatory_reject = rubric.get("mandatory_reject_below_minimum", [])
           assert len(mandatory_reject) == len(set(mandatory_reject))
           assert set(mandatory_reject) <= set(registry_scores)
+          # A review that stops after a mandatory reject records null for every
+          # registry score owned by a check after the one that stopped it, so
+          # the review schema must allow exactly those to be null.
+          stop_early = rubric.get("stop_after_mandatory_reject", False)
+          assert isinstance(stop_early, bool)
           # The reviewer parses the whole stripped engine output as one JSON
           # object and deliberately recovers neither a Markdown fence nor
           # surrounding prose. A prompt that shows its result inside a fence
@@ -198,6 +203,21 @@ jobs:
           assert len(owned_scores) == len(set(owned_scores)), "duplicate score owner"
           assert set(registry_scores) <= set(owned_scores)
           assert all(owners[key]["required"] for key in registry_scores)
+          if stop_early:
+              order = [step["id"] for step in rubric["steps"]]
+              score_schema = review_schema["properties"]["scores"]["properties"]
+              for key in mandatory_reject:
+                  cut = order.index(owners[key]["id"])
+                  ran = [step for step in rubric["steps"][: cut + 1] if step.get("required")]
+                  assert review_schema["properties"]["checks"]["minItems"] <= len(ran), (
+                      "the review schema requires more checks than a stopped review has"
+                  )
+                  for score in registry_scores:
+                      nullable = score_schema[score] == {"$ref": "#/$defs/score_or_not_run"}
+                      skipped = order.index(owners[score]["id"]) > cut
+                      assert nullable == skipped, (
+                          f"{score} must be nullable exactly when a stopped review skips its check"
+                      )
           coverage_steps = {
               step["id"] for step in rubric["steps"]
               if step.get("requires_declaration_coverage") is True

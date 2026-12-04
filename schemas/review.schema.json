@@ -86,10 +86,10 @@
       ],
       "properties": {
         "statement_alignment": {
-          "$ref": "#/$defs/score"
+          "$ref": "#/$defs/score_or_not_run"
         },
         "definition_fidelity": {
-          "$ref": "#/$defs/score"
+          "$ref": "#/$defs/score_or_not_run"
         },
         "notability": {
           "$ref": "#/$defs/score"
@@ -98,7 +98,7 @@
           "$ref": "#/$defs/score"
         },
         "clarity": {
-          "$ref": "#/$defs/score"
+          "$ref": "#/$defs/score_or_not_run"
         }
       }
     },
@@ -118,7 +118,7 @@
     },
     "checks": {
       "type": "array",
-      "minItems": 5,
+      "minItems": 2,
       "items": {
         "type": "object",
         "required": [
@@ -145,6 +145,17 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 5
+    },
+    "score_or_not_run": {
+      "description": "Null only in a review that stopped after a mandatory reject, for a score whose owning check did not run.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/score"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }
