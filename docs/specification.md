@@ -131,10 +131,25 @@ failed authentication or controls stop verification.
 `PalomarSubmission/toolchains.json` is closed to exactly the fields
 `schema_version` and `minimum`; it neither selects nor pins trusted tools. The
 verifier derives the `lean4export` release tag from the submitted Lean version,
-resolves that tag once to an exact commit, and records the commit; the renderer
-does the same for Verso. Comparator, NanoDa, and Landrun use fixed verifier
-pins. The mechanical and render reports record every exact trusted-tool
-revision used for the run.
+resolves that tag once to an exact commit, and records the commit. Comparator,
+NanoDa, and Landrun use fixed verifier pins. The mechanical and render reports
+record every exact trusted-tool revision used for the run.
+
+Rendering supports only the Lean versions in
+`PalomarSubmission/verso-toolchains.json`: the two most recent stable Lean
+releases, the most recent release candidate unless a stable release is as new,
+and the `lean-toolchain` of Mathlib `master` and of Tau Ceti `main`. The file
+maps each to an exact commit on a `palomar/<tag>` branch of PalomarRegistry/verso,
+which is upstream Verso's release for that version plus each upstream fix in the
+file's `required_fixes` that the release predates, cherry-picked with its
+upstream commit recorded. The renderer builds only the pinned commit, records it
+as `verso_commit`, and never patches Verso source. Verification refuses a new
+submission on any other Lean version as the submitter's to change; Registry
+corrections are exempt because they are never rendered again, and registered
+entries are not re-rendered. A required check in PalomarSubmission fails when
+the computed list differs from the file or a pinned commit lacks a required
+fix, a daily workflow there opens one tracking issue while that holds, and the
+fork's CI renders a fixture Challenge for each fixed bug with every branch.
 
 Mechanical metadata requirements are hard failures where `CONTRIBUTING.md` says
 so. Palomar adopts `formalization.yaml` v0.4; current files should declare
