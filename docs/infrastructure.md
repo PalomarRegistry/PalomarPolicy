@@ -379,6 +379,16 @@ Worker version immediately.
 `PalomarRegistry` repositories with Actions, Administration and organization
 self-hosted runner write. Palomar holds no credential for it.
 
+The operator-only execution profiles run on self-hosted runners that a
+Technical Maintainer provides for one job: `palomar-aws-r7i-16xlarge-v1` on an
+EC2 instance (PalomarSubmission `ops/aws-runner`) and
+`palomar-baif-c8a-48xlarge-v1` on the BAIF machine, a host shared with another
+project's CI (PalomarSubmission `ops/baif-runner`). Each runner registers to
+`PalomarSubmission` alone from a just-in-time configuration that the
+maintainer's own `gh` login mints for that one ephemeral runner. No
+registration token or other long-lived GitHub credential is stored on either
+host, and no repository or Worker secret is involved.
+
 ### OpenAI and Zulip
 
 | Name | Type | Scopes | Stored as | Used by |
