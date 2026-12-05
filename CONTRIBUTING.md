@@ -35,7 +35,8 @@ Before a submission can be registered, it must satisfy two kinds of check:
 1. Mechanical verification found that Comparator accepts the recorded Solution
    declarations as implementations or proofs of the recorded Challenge
    declarations, using only the permitted axioms. The exported proof is checked
-   by Lean's kernel and by the independent NanoDa kernel checker.
+   by Lean's kernel and by an independent second kernel: con-ron, or con-leche
+   when con-ron cannot decide.
 2. An AI editorial review identified no blocking problem in the alignment
    between each recorded formal statement and its informal description, or in
    the requirement that the result have a plausible research audience.
@@ -203,8 +204,8 @@ corrections retain their registered source and are not retroactively rejected.
   That closed file contains exactly the fields `schema_version` and `minimum`.
   It neither selects nor pins trusted tools. The verifier derives the
   `lean4export` release tag from the submitted Lean version, resolves that tag
-  once to an exact commit, and records the commit. Comparator, NanoDa, and
-  Landrun use fixed verifier pins. The mechanical and render reports record
+  once to an exact commit, and records the commit. Comparator, NanoDa, con-ron,
+  con-leche and Landrun use fixed verifier pins. The mechanical and render reports record
   every exact revision used.
 - Palomar guarantees its Challenge rendering fixes only on the Lean versions
   in the support window, recorded in `verso-toolchains.json` in the
@@ -314,9 +315,9 @@ no larger than 1 MiB. It has four required keys:
   `Classical.choice`.
 - `enable_nanoda` is accepted for Comparator compatibility but is intentionally
   non-authoritative. Its submitted value is ignored, and the field may be
-  absent. Palomar always writes a separate protected configuration with NanoDa
-  enabled. Requiring authors to maintain this switch would add an intake
-  barrier without changing what Palomar executes.
+  absent. Palomar always writes a separate protected configuration and runs
+  the independent checkers itself. Requiring authors to maintain this switch
+  would add an intake barrier without changing what Palomar executes.
 - Deliberate holes in Challenge declarations are allowed. Comparator must
   confirm that every proved Solution declaration does not depend on `sorryAx`,
   `Lean.ofReduceBool`, a custom axiom, or an unnamed missing definition.
@@ -791,18 +792,19 @@ substantive repository at the exact declared commit. It then:
    source outside the permitted set;
 4. protects that compiled Challenge module from replacement by project build
    output;
-5. writes a protected Comparator configuration with NanoDa enabled outside
-   every sandbox-writable directory;
+5. writes a protected Comparator configuration outside every
+   sandbox-writable directory;
 6. runs Comparator without network access or credentials using that protected
    configuration; and
-7. requires every exported proof to pass Lean's kernel and replay through the
-   pinned NanoDa kernel.
+7. requires every exported proof to pass Lean's kernel and a second,
+   independent kernel: con-ron, or con-leche from the same release when
+   con-ron runs out of time or reaches one of its size limits.
 
-The runner additionally attempts con-ron after those mandatory checks pass.
-Known support and capacity declines are recorded without claiming con-ron
-acceptance; actual rejection or an unknown checker error still blocks the run.
-The entry names only the independent kernels that accepted its exact export.
-This advisory replay is controlled by Palomar, not by a submitter option.
+Any rejection blocks the run. NanoDa then replays the proof as an advisory
+check: its acceptance is recorded, and if it fails on a size limit, a stack
+overflow or its time or memory cap, the report says so and the run still
+passes. The entry names only the independent kernels that accepted its exact
+export. These replays are controlled by Palomar, not by a submitter option.
 Technical Maintainers can update the checker independently through a reviewed,
 checksum-pinned official release. Mechanical evidence records that release and
 the actual executable digest; the submitted compiler and mandatory checks stay

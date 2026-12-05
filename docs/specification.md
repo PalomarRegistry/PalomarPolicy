@@ -99,40 +99,49 @@ A passing report binds at least:
   `formalization.yaml`, Lakefile, root licence, and Lean toolchain;
 - the compared declarations, classifications, provenance, authorization-related
   source metadata, full dependency graph, and Challenge source closure; and
-- the exact Comparator, lean4export, NanoDa, Landrun, and other trusted tooling
-  revisions used by the run.
+- the exact Comparator, lean4export, con-ron, con-leche, NanoDa, Landrun, and
+  other trusted tooling revisions used by the run.
 
-Every exported proof is checked by Lean's kernel and replayed through the
-pinned independent NanoDa kernel. Palomar has no single-kernel passing result.
+Every exported proof is checked by Lean's kernel and by a second, independent
+kernel. The second kernel is con-ron. When con-ron cannot decide (it runs out
+of time or memory, reaches its own size, fuel or stack limits, or declines an
+unsupported feature), con-leche from the same release decides instead.
+con-leche has a machine-checked consistency proof, and con-ron is proved to
+match it. A con-ron rejection is final and is never handed to con-leche. If
+neither can decide, the run stops without a verdict. Palomar has no
+single-kernel passing result, and any rejection blocks the run.
+
 The submitted `enable_nanoda` field is optional and non-authoritative. Palomar
-does not reject a repository because the field is absent or false; it writes a
-separate protected configuration with NanoDa enabled and uses that for every
-verification. This is intentional policy: independent replay is Palomar's
-responsibility, not a configuration burden or veto delegated to submitters.
+does not reject a repository because the field is absent or false; it runs the
+independent checkers itself on every verification. This is intentional policy:
+independent replay is Palomar's responsibility, not a configuration burden or
+veto delegated to submitters.
 
-Palomar also attempts an advisory con-ron replay after Lean and NanoDa accept.
-A recognized inductive-support decline, fuel exhaustion, or authenticated
-capacity failure does not invalidate their completed mandatory checks. An
-actual rejection, disallowed axiom or unknown checker error remains blocking.
-The mechanical report records bounded attempt evidence and only successful
-independent kernels in `kernels`; the registry displays that successful set.
-A declined checker is never described as having verified any part of the proof.
-The absence of con-ron assurance alone is not an editorial finding or a reason
-to lower a score. Positive and ill-typed negative controls must establish that
-the advisory checker works before candidate verification begins.
+NanoDa replays the proof afterwards as an advisory checker, under its own time
+and memory caps. Its acceptance is recorded. A recognised NanoDa size limit,
+stack overflow, or exhausted cap is reported as a non-retryable warning, never
+as a rejection or a kernel disagreement; any other NanoDa failure blocks the
+run. The mechanical report records bounded evidence of every attempt and only
+the successful independent kernels in `kernels`; the registry displays that
+successful set. A checker that did not accept is never described as having
+verified any part of the proof. Which independent kernels accepted, beyond the
+mandatory second kernel, is not an editorial finding or a reason to lower a
+score. Positive and ill-typed negative controls must establish that each
+checker works before candidate verification begins.
 
-Technical Maintainers may update con-ron independently of the source compiler
-through the verifier's reviewed checker manifest. An override must bind the exact
-source toolchain to an official release, authenticate both archive and executable
-checksums, pass the same controls, and record the executable actually run and its
-release provenance in mechanical evidence. Submitters cannot select overrides;
-failed authentication or controls stop verification.
+Technical Maintainers may update con-ron and con-leche independently of the
+source compiler through the verifier's reviewed checker manifest. An override
+must bind the exact source toolchain to one official release, authenticate the
+archive and both executable checksums, pass the same controls, and record the
+executables actually run and their release provenance in mechanical evidence.
+Submitters cannot select overrides; failed authentication or controls stop
+verification.
 
 `PalomarSubmission/toolchains.json` is closed to exactly the fields
 `schema_version` and `minimum`; it neither selects nor pins trusted tools. The
 verifier derives the `lean4export` release tag from the submitted Lean version,
 resolves that tag once to an exact commit, and records the commit. Comparator,
-NanoDa, and Landrun use fixed verifier pins. The mechanical and render reports
+NanoDa, con-ron, con-leche, and Landrun use fixed verifier pins. The mechanical and render reports
 record every exact trusted-tool revision used for the run.
 
 `PalomarSubmission/verso-toolchains.json` maps Lean versions to exact commits on
