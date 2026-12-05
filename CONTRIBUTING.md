@@ -992,6 +992,10 @@ disclosed as unconfirmable, precisely stated, is not an "unverified claim" for
 the `3` anchor, and does not by itself hold literature below 4. It cannot
 support a `5`, which requires an account somebody else can check.
 
+Production review runs without network access, so the `literature` score is the
+reviewer's assessment of the submitted account from the evidence supplied and
+its own knowledge of the field. No literature search is performed.
+
 No score is published. They decide the outcome; the five above are kept in a
 private file beside the database entry and the rest stay in the private review,
 and the outcome is what a reader is shown, because the same repository at the

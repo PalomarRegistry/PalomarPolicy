@@ -60,10 +60,13 @@ are materially unclear.
 An inspectable cited source may supply literature context; do not require that
 context to be duplicated in repository prose.
 
-Reviewer-side inability to access a precisely cited source is not an
-author-facing defect. Record the limitation in `internal_notes`; absent
-affirmative evidence of a material omission or unsupported claim, make no
-finding.
+Review tooling has no network access, by design. Do not attempt any
+retrieval: no DNS lookups, `curl`, `git fetch`, or other network commands.
+Judge from the evidence supplied and your own knowledge. A precisely cited
+source that is not in that evidence is not an author-facing defect: record it
+once in `internal_notes` with the message "Not inspected: review tooling is
+offline." and, absent affirmative evidence of a material omission or
+unsupported claim, make no finding.
 
 Lean operations may be total outside their ordinary mathematical domain: for
 example division at zero, truncated subtraction, extrema of empty sets,
