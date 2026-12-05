@@ -203,9 +203,24 @@ corrections retain their registered source and are not retroactively rejected.
   That closed file contains exactly the fields `schema_version` and `minimum`.
   It neither selects nor pins trusted tools. The verifier derives the
   `lean4export` release tag from the submitted Lean version, resolves that tag
-  once to an exact commit, and records the commit; the renderer does the same
-  for Verso. Comparator, NanoDa, and Landrun use fixed verifier pins. The
-  mechanical and render reports record every exact revision used.
+  once to an exact commit, and records the commit. Comparator, NanoDa, and
+  Landrun use fixed verifier pins. The mechanical and render reports record
+  every exact revision used.
+- Palomar guarantees its Challenge rendering fixes only on the Lean versions
+  in the support window, recorded in `verso-toolchains.json` in the
+  PalomarSubmission repository:
+  - the two most recent stable Lean releases;
+  - the most recent release candidate, unless a stable release is as new;
+  - the Lean version of Mathlib's `master` branch;
+  - the Lean version of Tau Ceti's `main` branch.
+
+  The window moves as Lean, Mathlib, and Tau Ceti release. It does not limit
+  which versions are accepted: any version from the minimum above is
+  verified and rendered. A version outside the window renders on a
+  best-effort basis (section 8). If its rendering stops on a known Verso bug,
+  the render fails with `toolchain.render_unsupported` and names the window's
+  versions; update `lean-toolchain` and the dependencies to one of them and
+  submit the new commit.
 - The project root must contain exactly one of `lakefile.toml` and
   `lakefile.lean`. The Lakefile must be a regular file no larger than 1 MiB. A
   TOML Lakefile must be valid TOML.
@@ -729,6 +744,7 @@ important assumptions and computational components. The reviewer compares it
 with the Solution source; a plausible proof of the same theorem is not enough.
 
 [submission-repo]: https://github.com/PalomarRegistry/PalomarSubmission
+[verso-fork]: https://github.com/PalomarRegistry/verso
 [leiden-human-authorship]: https://leidendeclaration.ai/#human-authorship
 
 ## 4. Confirm that you are authorised to submit
@@ -1094,7 +1110,16 @@ applicable law requires more than that.
 
 After the review identifies no blocking problem and registration consent is
 recorded, Palomar renders the pinned Challenge source with Verso for display
-before opening the database change.
+before opening the database change. Verso must be built with the submission's
+own Lean, so each Lean version gets its own Verso. Every version in the support
+window (section 6) renders with a pinned commit of Palomar's fork,
+[PalomarRegistry/verso][verso-fork], which is upstream's release for that version
+plus every upstream rendering fix that the release predates. Fork branches are
+never retired: a version that leaves the window keeps rendering with its branch
+and the fixes it has, so it never renders worse than before; only fixes added
+later are no longer guaranteed for it. Any other accepted version renders with
+upstream's plain Verso release for it, on a best-effort basis, and a render that
+stops on a known Verso bug asks the submitter to move to a version in the window.
 Rendering compiles submitted Lean, so it runs
 under the same restrictions as verification: no network access and no
 credentials. The commit-pinned GitHub file remains the authoritative source. A
