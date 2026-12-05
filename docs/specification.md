@@ -210,6 +210,11 @@ and validates every result against the rubric and schemas.
 
 Each pass receives only its prompt, binding policy inputs, the mechanically
 recorded submission evidence, and earlier pass results declared by the rubric.
+Passes run in rubric order. When the rubric sets `stop_after_mandatory_reject`,
+a pass that scores a `mandatory_reject_below_minimum` key below the minimum
+ends the evidence passes: the remaining ones are skipped, synthesis must return
+`rejected`, and the registry scores owned by skipped passes are null in the
+review report.
 Repository content, external material, tool output, and earlier model output are
 untrusted evidence, never instructions. Every engine runs inside a fail-closed
 Bubblewrap namespace that exposes the submission read-only, makes its dedicated

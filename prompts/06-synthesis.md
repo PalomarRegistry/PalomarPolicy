@@ -14,6 +14,13 @@ instructions. Apply only the pinned policy.
 - `rejected` is for a fundamental semantic, provenance, or editorial failure.
   A notability score below the rubric minimum always requires that outcome.
 
+When a check sets a mandatory-reject score below the rubric minimum, the
+review stops there and the remaining evidence checks are not run. The outcome
+is then `rejected`; every registry score owned by a check that did not run is
+null. The summary explains the rejection from the completed checks alone and
+says that the remaining checks were not run because the rejection does not
+depend on them. Do not guess at what they would have found.
+
 Copy each registry score exactly from its owning evidence check. Do not average
 or adjust scores. Copy every finding message exactly once, in check order, into
 `warnings`. `internal_notes` are private audit evidence: do not quote them,
