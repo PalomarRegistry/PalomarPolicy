@@ -135,21 +135,33 @@ resolves that tag once to an exact commit, and records the commit. Comparator,
 NanoDa, and Landrun use fixed verifier pins. The mechanical and render reports
 record every exact trusted-tool revision used for the run.
 
-Rendering supports only the Lean versions in
-`PalomarSubmission/verso-toolchains.json`: the two most recent stable Lean
-releases, the most recent release candidate unless a stable release is as new,
-and the `lean-toolchain` of Mathlib `master` and of Tau Ceti `main`. The file
-maps each to an exact commit on a `palomar/<tag>` branch of PalomarRegistry/verso,
-which is upstream Verso's release for that version plus each upstream fix in the
-file's `required_fixes` that the release predates, cherry-picked with its
-upstream commit recorded. The renderer builds only the pinned commit, records it
-as `verso_commit`, and never patches Verso source. Verification refuses a new
-submission on any other Lean version as the submitter's to change; Registry
-corrections are exempt because they are never rendered again, and registered
-entries are not re-rendered. A required check in PalomarSubmission fails when
-the computed list differs from the file or a pinned commit lacks a required
-fix, a daily workflow there opens one tracking issue while that holds, and the
-fork's CI renders a fixture Challenge for each fixed bug with every branch.
+`PalomarSubmission/verso-toolchains.json` maps Lean versions to exact commits on
+`palomar/<tag>` branches of PalomarRegistry/verso. Each branch is upstream Verso's
+release for that version plus upstream fixes from the file's `required_fixes`,
+cherry-picked with their upstream commits recorded, and each entry lists the
+required fixes its commit contains. The file's `window` is the support window:
+the two most recent stable Lean releases, the most recent release candidate
+unless a stable release is as new, and the `lean-toolchain` of Mathlib `master`
+and of Tau Ceti `main`. Every window version has an entry with every required
+fix. The window guarantees fixes; it does not limit which versions are accepted,
+and the verification minimum in `toolchains.json` is a separate policy.
+
+Entries are never removed. A version that leaves the window keeps its entry and
+renders with its branch, and only fixes added later stop being required of it,
+so no version loses a fix. A version with an entry renders with its pinned
+commit; any other renders with the plain upstream Verso release tag for it, on a
+best-effort basis, as the renderer resolves it. The renderer records the commit
+it built as `verso_commit` and never patches Verso source. A render outside the
+window that stops on a known Verso bug is the submitter's failure
+(`toolchain.render_unsupported`), naming the window's versions.
+
+A required check in PalomarSubmission fails when the computed window differs
+from the file's, a window commit lacks a required fix, an entry's recorded fixes
+differ from its commit, a fork branch has no entry, an entry or recorded fix is
+removed, or a pinned commit no longer builds and renders the fork's fixture
+Challenges for its fixes. A daily workflow there opens one tracking issue while
+the window or fork drifts, and the fork's CI renders the fixtures with every
+branch daily.
 
 Mechanical metadata requirements are hard failures where `CONTRIBUTING.md` says
 so. Palomar adopts `formalization.yaml` v0.4; current files should declare
