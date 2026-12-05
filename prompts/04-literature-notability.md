@@ -24,33 +24,33 @@ finding. Do not otherwise report statement, definition, or metadata defects
 here; the later checks own them.
 
 Check the structured source and related-formalization facts, the narrative
-literature account, important citations, and obvious prior work. Search
-independently when browsing is available and record the sources used. Do not
-infer novelty from a missing citation or penalize an original result merely for
-lacking a prior mathematical source. Informal communication, correspondence,
-and folklore may be disclosed honestly even when independently unverifiable;
-it cannot establish novelty, priority, or reception, but its medium is not
-itself a defect.
+literature account, important citations, and obvious prior work, from the
+evidence supplied and your own knowledge; review tooling is offline, so do not
+attempt retrieval. Do not infer novelty from a missing citation or penalize an
+original result merely for lacking a prior mathematical source. Informal
+communication, correspondence, and folklore may be disclosed honestly even when
+independently unverifiable; it cannot establish novelty, priority, or reception,
+but its medium is not itself a defect.
 
 An inspectable cited source may supply the literature context; do not require
 that context to be duplicated in repository prose.
 
-If reviewer tooling cannot access a precisely cited source, record that
-limitation in `internal_notes`, not a finding. A finding requires affirmative
-evidence of a material omission or unsupported claim.
+Record a precisely cited source that is not in the evidence with the standard
+offline note in the materiality policy, not a finding. A finding requires
+affirmative evidence of a material omission or unsupported claim.
 
-Create findings for material misattribution, unsupported priority or novelty,
-an omitted prior result or formalization that changes the public account, or
+Create findings for material misattribution, unsupported priority or novelty, an
+omitted prior result or formalization that changes the public account, or
 failure of the research-interest floor. Put minor bibliographic slips,
-additional plausible comparisons, positive evidence, and unsuccessful search
-paths in `internal_notes`. Do not manufacture a negative public comment merely
-to demonstrate critical thought, and do not repeat an earlier finding.
+additional plausible comparisons, and positive evidence in `internal_notes`. Do
+not manufacture a negative public comment merely to demonstrate critical
+thought, and do not repeat an earlier finding.
 
 List every Comparator theorem followed by every Comparator definition in
-configuration order in `declarations_checked`. Record repository evidence and
-external URLs actually inspected in `sources_checked`; use an empty
-`codes_checked` list. Set only `notability` and `literature`; all other scores
-are null in the enforced output schema.
+configuration order in `declarations_checked`. Record the evidence actually
+inspected in `sources_checked`; use an empty `codes_checked` list. Set only
+`notability` and `literature`; all other scores are null in the enforced output
+schema.
 
 Use the binding notability anchors in `CONTRIBUTING.md`. A notability score
 below the rubric minimum must use `failure`; better prose alone is not a proposed
@@ -65,7 +65,7 @@ Return one bare JSON object and nothing else: no code fence, no surrounding pros
   "findings": [],
   "scores": {"notability": 4, "literature": 4},
   "trust_level": null,
-  "sources_checked": ["repository@commit:path", "https://example.invalid/source"],
+  "sources_checked": ["repository@commit:path"],
   "declarations_checked": ["every Comparator theorem, then every definition, in order"],
   "codes_checked": [],
   "internal_notes": [{"evidence": "literature source or selected result", "message": "private audit note"}]
