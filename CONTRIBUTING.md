@@ -357,11 +357,11 @@ set separately from the smaller set used by the Challenge.
 - The submitted repository and any separately named substantive formalisation
   must not contain Git submodules. A dependency may contain an inert submodule
   gitlink only because Palomar never initializes or reads it and the native
-  archive fork retains the exact gitlink.
+  archive copy retains the exact gitlink.
 - Git LFS pointers are rejected in the submitted repository, every dependency,
   and any separately named substantive formalisation. Registrable source must be
   fully present in ordinary Git objects so the complete consumed source graph
-  can be preserved in native GitHub forks.
+  can be preserved in `PalomarArchive`.
 - Do not commit compiled Lean or native build output outside `.lake`. The
   verifier rejects files with compiled-artifact suffixes including `.olean`,
   `.ilean`, `.a`, `.bc`, `.dll`, `.dylib`, `.o`, `.obj`, `.so`, and `.trace`,
@@ -379,8 +379,8 @@ The licence file and `project.license` in `formalization.yaml` must identify
 the same unambiguous standard SPDX licence, and that licence must permit
 Palomar's own uses of the submission:
 
-- noncommercial redistribution of the verbatim source, including the native
-  public forks in [`PalomarArchive`](https://github.com/PalomarArchive)
+- noncommercial redistribution of the verbatim source, including the public
+  archive copies in [`PalomarArchive`](https://github.com/PalomarArchive)
   described in section 8;
 - display of the Challenge statement, including the HTML rendering described
   in section 8;
@@ -1092,12 +1092,13 @@ identifies whoever you write into it.
 On registration, Palomar archives a redacted copy of the review beside the
 record; [the protocol specification][specification] says what that copy carries
 and what is held back. It also creates
-or reuses native public forks in
-[`PalomarArchive`](https://github.com/PalomarArchive) for the submitted
+or reuses public archive repositories in
+[`PalomarArchive`](https://github.com/PalomarArchive), holding only the
+preserved commits and their history, for the submitted
 repository, every pinned Git dependency, and any separately recorded
 substantive formalisation. Every registered commit receives an immutable,
 record-specific preservation tag. Registration stops before publishing a
-database change if any source, fork, tag, or read-back check fails. The reviewer
+database change if any source, archive repository, tag, or read-back check fails. The reviewer
 model identifiers, exact source commit, mechanical workflow run, exact policy
 commit, and source-preservation receipt also become public. Submitting grants
 Palomar permission to quote the submitted metadata in the review report and

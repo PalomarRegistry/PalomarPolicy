@@ -20,7 +20,7 @@ later policy changes do not reinterpret an earlier outcome.
 | `PalomarTemplate` | Reusable submission starter and CI example | Define binding policy or registry truth |
 | `PalomarReviewer` | Automated editorial review, deterministic correction decisions, evidence validation, source preservation, registration PR preparation, clean-check merge, and finalization | Change policy, register without consent, or treat model output as trusted instructions |
 | `PalomarDatabase` | Private canonical ledger, immutable record schemas, and filtered-publication tooling | Perform intake, execute source, or conduct review |
-| `PalomarArchive` | Public native forks and immutable record-specific preservation tags | Hold private submission data or credentials that can mutate `PalomarRegistry` |
+| `PalomarArchive` | Public archive repositories and immutable record-specific preservation tags | Hold private submission data or credentials that can mutate `PalomarRegistry` |
 | `PalomarWeb` | Read-only human presentation of the public projection | Become another registry authority |
 
 The public website and data service are views. The private PalomarDatabase
@@ -424,20 +424,24 @@ this projection and is never a source of registry truth.
 Before a registration branch is published, PalomarReviewer preserves the
 submitted repository, every pinned Git dependency, and any separately recorded
 substantive formalization. Each must be a public GitHub repository pinned to a
-full commit and representable by an ordinary native fork. Git LFS is rejected
+full commit and representable by ordinary Git objects. Git LFS is rejected
 throughout the graph. Submitted and substantive repositories may not contain
 submodules; an inert dependency gitlink is permitted only because verification
 never initializes it and the ordinary Git object is preserved.
 
-Repositories in one GitHub fork network share one public fork owned by
-`PalomarArchive`. Every registered commit receives an immutable record-specific
-tag protected by a no-bypass ruleset. The archive identity is demoted from its
-temporary per-fork administrator grant before the tag is written, and every
-fork, commit, tag, and receipt is read back. Any failure stops registration.
+Repositories in one GitHub fork network share one public archive repository
+owned by `PalomarArchive`. A new archive repository is a plain repository, not a
+GitHub fork, and holds only the preserved commits, the history reachable from
+them, and their tags; archive forks created earlier remain in use. Every
+registered commit receives an immutable record-specific tag protected by a
+no-bypass ruleset. The archive identity is demoted from its temporary
+per-repository administrator grant before the tag is written, and every
+repository, commit, tag, and receipt is read back. Any failure stops
+registration.
 
 The record and `source-archive.json` bind the complete source graph to those
-forks and tags. Availability monitoring checks both original and preserved
-commits. The intentional preservation promise is this maintained native-fork
+repositories and tags. Availability monitoring checks both original and preserved
+commits. The intentional preservation promise is this maintained archive
 copy; Palomar does not additionally archive Lean toolchain binaries, Mathlib
 cache objects, or other non-Git artifacts.
 

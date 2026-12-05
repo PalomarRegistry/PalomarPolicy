@@ -15,7 +15,7 @@ restore a direct raw-GitHub or GitHub Pages fallback for database data.
 | Thing | Where | Notes |
 | --- | --- | --- |
 | Repositories | GitHub organization [`PalomarRegistry`](https://github.com/PalomarRegistry) | Moved from the `kim-em` personal account on 2026-08-04. Base member permission is `none`; access is granted by role-specific teams. `PalomarDatabase` and `PalomarSubmissionState` are private. |
-| Preserved source | GitHub organization [`PalomarArchive`](https://github.com/PalomarArchive) | Public native forks and immutable record-specific tags. Base member permission is `write`; repository deletion, visibility changes, and private-repository creation are disabled. |
+| Preserved source | GitHub organization [`PalomarArchive`](https://github.com/PalomarArchive) | Public archive repositories holding only preserved commits, and immutable record-specific tags. Base member permission is `write`; repository deletion, visibility changes, and private-repository creation are disabled. |
 | Archive identity | GitHub user [`PalomarArchivist`](https://github.com/PalomarArchivist) | Dedicated 2FA-protected ordinary member of `PalomarArchive`, never an organization owner or a member of `PalomarRegistry`. |
 | Metadata-repair forks | GitHub organization [`PalomarRepairs`](https://github.com/PalomarRepairs) | Created 2026-08-11. Public native forks used only to propose `formalization.yaml` repairs back to submitter-owned repositories. GitHub Actions is disabled throughout the organization, public repository creation is allowed, and private repository creation is disabled. |
 | Repair identity | GitHub user [`palomar-repair`](https://github.com/palomar-repair) | Created 2026-08-11. Dedicated 2FA-protected ordinary member of `PalomarRepairs`, never an organization owner or a member of `PalomarRegistry`. |
@@ -41,7 +41,7 @@ mechanism.
 
 `PalomarRegistry` contains registry infrastructure, not the mathematical work
 it evaluates. Submitter-owned repositories and cited sources remain under their
-owners' control. A preservation fork in `PalomarArchive` records registered Git
+owners' control. A preservation repository in `PalomarArchive` records registered Git
 objects without transferring authorship, ownership, or endorsement to Palomar.
 Never infer editorial or automation authority from organization membership;
 authorize dedicated identities by the specific capabilities their role needs.
@@ -67,15 +67,20 @@ must remain configured as follows:
 
 | Setting | Required value | Reason |
 | --- | --- | --- |
-| Base repository permission | Write | `PalomarArchivist` must add new preservation tags after its temporary per-fork administrator grant is removed. |
-| Public repository creation | Allowed | GitHub creates a native organization fork as a new public repository. |
+| Base repository permission | Write | `PalomarArchivist` must add new preservation tags after its temporary per-repository administrator grant is removed. |
+| Public repository creation | Allowed | Registration creates each new archive repository as a public repository. |
 | Private repository creation | Disallowed | Registered source is public and the archive must not become a private-data store. |
-| Repository deletion | Disallowed for members | The archive identity cannot erase a preserved fork. |
-| Repository visibility changes | Disallowed for members | The archive identity cannot hide or privatize a preserved fork. |
+| Repository deletion | Disallowed for members | The archive identity cannot erase a preserved repository. |
+| Repository visibility changes | Disallowed for members | The archive identity cannot hide or privatize a preserved repository. |
 | Require two-factor authentication | Enabled | A member without 2FA cannot retain organization access. |
 
-`PalomarArchivist` is an ordinary active member, not an owner. Creating a native
-fork initially gives the creator direct administrator access to that repository.
+`PalomarArchivist` is an ordinary active member, not an owner. A new archive
+repository is a plain, empty repository, not a GitHub fork: a fork would copy
+every branch of the source, unrelated work in progress included. It carries the
+description `Palomar archive copy of <network root> (preserved commits only)`
+and receives only preserved commits, their history, and their tags. Archive
+forks created before this change remain in use. Creating the repository
+initially gives the creator direct administrator access to it.
 Registration creates and reads back an immutable-tag ruleset, removes that
 direct administrator grant, and only then writes the preservation tag using the
 organization's base Write permission. The ruleset allows creation of new
@@ -83,7 +88,7 @@ organization's base Write permission. The ruleset allows creation of new
 deletions of an existing preservation ref. Organizations cannot star GitHub
 repositories, but `PalomarArchivist` is a user account and can. A separate
 post-registration reconciler stars only each registered record's original
-top-level source—not dependencies or archive forks—and verifies the star before
+top-level source, not dependencies or archive repositories, and verifies the star before
 recording it in private state.
 
 ## Metadata-repair organization
@@ -156,7 +161,7 @@ author consents to register a review that identified no blocking problem
   -> PalomarReviewer verifies PALOMAR_ARCHIVE_TOKEN is PalomarArchivist
   -> resolve the submitted repository, every pinned Git dependency, and any
      separately recorded substantive formalization
-  -> create or reuse one native PalomarArchive fork per GitHub fork network
+  -> create or reuse one PalomarArchive repository per GitHub fork network
   -> install and verify the immutable preservation-tag ruleset
   -> remove PalomarArchivist's direct repository administrator grant
   -> create and read back a record-specific tag for every registered commit
@@ -165,7 +170,7 @@ author consents to register a review that identified no blocking problem
 ```
 
 Any failure in that path stops registration before a database branch is
-published. A source shape that a native fork cannot preserve is rejected during
+published. A source shape that plain Git history cannot preserve is rejected during
 mechanical verification rather than discovered during registration.
 
 The metadata-repair path is separate from review and registration:
@@ -417,7 +422,7 @@ guardrails, and rotation procedure are maintained in the
 [`PalomarSubmissionState` runbook](https://github.com/PalomarRegistry/PalomarSubmissionState#secrets).
 Keep the combined archive credential as a classic token with `public_repo` and
 `workflow`. A fine-grained token scoped to `PalomarArchive` could preserve its
-forks with Metadata read plus Administration, Contents, and Workflows write,
+repositories with Metadata read plus Administration, Contents, and Workflows write,
 but it cannot also star arbitrary public source repositories owned by unrelated
 accounts. Splitting preservation and starring across credentials would require
 an explicit workflow and secret-design change. GitHub documents the separate
@@ -522,7 +527,7 @@ identity and organization access without creating a synthetic test fork.
 `max_reviews=0` suppresses new model reviews but does not suppress registration
 or finalization of an already-ready submission; inspect the private inflight
 state first if the run must be credential-only. The first real registration
-additionally proves fork creation, ruleset creation, administrator demotion, tag
+additionally proves archive repository creation, ruleset creation, administrator demotion, tag
 creation, and read-back; it fails closed before publication if any one of those
 operations is unavailable.
 
