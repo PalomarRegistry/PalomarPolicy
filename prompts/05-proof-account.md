@@ -14,9 +14,10 @@ implementation omissions in `internal_notes`; do not create public praise or
 repeat an earlier finding.
 
 This pass does not re-prove the theorem and does not replace Comparator. Assess
-the proof account using the mandatory mechanical result. A recorded advisory
-con-ron support/capacity decline, or its absence from the successful kernel list,
-is not itself a proof-account finding or a reason to lower a score. Do not claim
+the proof account using the mandatory mechanical result. A recorded con-ron
+hand-over to con-leche, an advisory NanoDa capacity failure, or a checker's
+absence from the successful kernel list, is not itself a proof-account finding
+or a reason to lower a score. Do not claim
 that a checker accepted unless the mechanical report records its acceptance.
 Audit all selected declarations rather than one headline. List every Comparator
 theorem followed by every Comparator definition in configuration order in
