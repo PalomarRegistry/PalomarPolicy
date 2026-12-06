@@ -30,8 +30,11 @@ do not recreate them during synthesis.
 
 The summary should explain the outcome compactly. Requested changes should
 state only what is necessary to resolve the material findings and should group
-items that have one root cause and one correction. A rejected outcome need not propose
-a repair when the failure is not realistically correctable.
+items that have one root cause and one correction. Only error findings from
+failed checks become requested changes: a warning finding stays in `warnings`
+and is never copied into `requested_changes`, which lists blocking items only.
+A rejected outcome need not propose a repair when the failure is not
+realistically correctable.
 
 The `summary`, `warnings`, and `requested_changes` may be published, while
 scores remain private. Never state, bound, or imply a score in public text.
