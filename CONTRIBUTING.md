@@ -688,7 +688,11 @@ duplicated. `project.description` is the one required synopsis: it identifies
 the mathematical subject and principal result families, but it is not a
 declaration manifest and need not enumerate every theorem, variant, definition,
 hypothesis, or constant. Taken together, the supplied prose must make it
-possible to identify and assess the exact claim being submitted.
+possible to identify and assess the exact claim being submitted. A hypothesis
+that `project.description` or the README omits is a blocking finding only when
+no eligible location states it, such as a docstring, an `alignment` note in
+`formalization.yaml`, or a manuscript pinned in the repository; otherwise the
+omission is at most a warning.
 
 During preliminary checks, the submission page displays the exact registry
 abstract and the selected Comparator declarations even when every check passes.
