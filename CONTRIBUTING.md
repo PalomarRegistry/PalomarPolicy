@@ -660,6 +660,12 @@ For each previous formalisation, use `note` to explain whether the present
 work extends, reimplements, ports, compares with, or otherwise relates to the
 earlier work.
 
+When a source's `note` or the narrative discloses the facts, a mislabelled
+source relationship (such as `background` where `adapts` fits, or
+`type: original-proof` for a source-based result) or a missing
+`related_formalizations` entry for disclosed earlier work is a warning, not a
+blocking finding.
+
 #### Field constraints
 
 - For portable metadata, `author_endorsement` uses
