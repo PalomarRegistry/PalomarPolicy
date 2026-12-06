@@ -401,7 +401,7 @@ host, and no repository or Worker secret is involved.
 | --- | --- | --- | --- | --- |
 | `palomar-review` | OpenAI service-account key in the production project (project name **Default project** *unverified*) | that project's model access | `PalomarSubmissionState` secret `OPENAI_API_KEY` | `reviewer.yml`, through the trusted model broker only |
 | **palomar cost modelling** | OpenAI organization admin key | organization Costs read | `PalomarSubmissionState` secret `OPENAI_ADMIN_KEY` | `cost-monitor.yml` |
-| Zulip bot (name and realm *unverified*) | bot email and API key | posting to the operator stream | `PalomarSubmissionState` secrets `PALOMAR_ZULIP_EMAIL`, `PALOMAR_ZULIP_API_KEY` | `reviewer.yml` notifier, `operator-alert-recovery.yml` |
+| Zulip bot (name and realm *unverified*) | bot email and API key | posting to the operator stream | `PalomarSubmissionState` secrets `PALOMAR_ZULIP_EMAIL`, `PALOMAR_ZULIP_API_KEY` | `reviewer.yml` notifier, `operator-alert-recovery.yml`, `cost-monitor.yml` failure alert |
 
 The cost-monitor credentials have their own runbook in the private
 PalomarSubmissionState repository, `docs/cost-monitor.md`.
