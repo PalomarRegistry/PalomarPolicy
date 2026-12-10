@@ -660,6 +660,12 @@ For each previous formalisation, use `note` to explain whether the present
 work extends, reimplements, ports, compares with, or otherwise relates to the
 earlier work.
 
+When a source's `note` or the narrative discloses the facts, a mislabelled
+source relationship (such as `background` where `adapts` fits, or
+`type: original-proof` for a source-based result) or a missing
+`related_formalizations` entry for disclosed earlier work is a warning, not a
+blocking finding.
+
 #### Field constraints
 
 - For portable metadata, `author_endorsement` uses
@@ -682,7 +688,11 @@ duplicated. `project.description` is the one required synopsis: it identifies
 the mathematical subject and principal result families, but it is not a
 declaration manifest and need not enumerate every theorem, variant, definition,
 hypothesis, or constant. Taken together, the supplied prose must make it
-possible to identify and assess the exact claim being submitted.
+possible to identify and assess the exact claim being submitted. A hypothesis
+that `project.description` or the README omits is a blocking finding only when
+no eligible location states it, such as a docstring, an `alignment` note in
+`formalization.yaml`, or a manuscript pinned in the repository; otherwise the
+omission is at most a warning.
 
 During preliminary checks, the submission page displays the exact registry
 abstract and the selected Comparator declarations even when every check passes.
