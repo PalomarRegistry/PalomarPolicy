@@ -15,7 +15,7 @@ repeat an earlier finding.
 
 This pass does not re-prove the theorem and does not replace Comparator. Assess
 the proof account using the mandatory mechanical result. A recorded con-ron
-hand-over to con-leche, an advisory NanoDa capacity failure, or a checker's
+retry, an advisory NanoDa capacity failure, or a checker's
 absence from the successful kernel list, is not itself a proof-account finding
 or a reason to lower a score. Do not claim
 that a checker accepted unless the mechanical report records its acceptance.

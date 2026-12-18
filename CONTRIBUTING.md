@@ -35,8 +35,7 @@ Before a submission can be registered, it must satisfy two kinds of check:
 1. Mechanical verification found that Comparator accepts the recorded Solution
    declarations as implementations or proofs of the recorded Challenge
    declarations, using only the permitted axioms. The exported proof is checked
-   by Lean's kernel and by an independent second kernel: con-ron, or con-leche
-   when con-ron cannot decide.
+   by Lean's kernel and by con-ron, an independent second kernel.
 2. An AI editorial review identified no blocking problem in the alignment
    between each recorded formal statement and its informal description, or in
    the requirement that the result have a plausible research audience.
@@ -204,8 +203,8 @@ corrections retain their registered source and are not retroactively rejected.
   That closed file contains exactly the fields `schema_version` and `minimum`.
   It neither selects nor pins trusted tools. The verifier derives the
   `lean4export` release tag from the submitted Lean version, resolves that tag
-  once to an exact commit, and records the commit. Comparator, NanoDa, con-ron,
-  con-leche and Landrun use fixed verifier pins. The mechanical and render reports record
+  once to an exact commit, and records the commit. Comparator, NanoDa, con-ron
+  and Landrun use fixed verifier pins. The mechanical and render reports record
   every exact revision used.
 - Palomar guarantees its Challenge rendering fixes only on the Lean versions
   in the support window, recorded in `verso-toolchains.json` in the
@@ -796,9 +795,12 @@ substantive repository at the exact declared commit. It then:
    sandbox-writable directory;
 6. runs Comparator without network access or credentials using that protected
    configuration; and
-7. requires every exported proof to pass Lean's kernel and a second,
-   independent kernel: con-ron, or con-leche from the same release when
-   con-ron runs out of time or reaches one of its size limits.
+7. requires every exported proof to pass Lean's kernel and con-ron, a
+   second, independent kernel. If con-ron cannot decide because it reached a
+   time, memory, size, fuel or stack limit, it runs once more with a much
+   larger stack and time limit. If it still cannot decide, the run stops for
+   Palomar to examine, and maintainers retry it by hand; you do not need to
+   change your repository.
 
 Any rejection blocks the run. NanoDa then replays the proof as an advisory
 check: its acceptance is recorded, and if it fails on a size limit, a stack
