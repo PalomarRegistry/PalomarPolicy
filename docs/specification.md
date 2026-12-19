@@ -99,17 +99,19 @@ A passing report binds at least:
   `formalization.yaml`, Lakefile, root licence, and Lean toolchain;
 - the compared declarations, classifications, provenance, authorization-related
   source metadata, full dependency graph, and Challenge source closure; and
-- the exact Comparator, lean4export, con-ron, con-leche, NanoDa, Landrun, and
+- the exact Comparator, lean4export, con-ron, NanoDa, Landrun, and
   other trusted tooling revisions used by the run.
 
 Every exported proof is checked by Lean's kernel and by a second, independent
-kernel. The second kernel is con-ron. When con-ron cannot decide (it runs out
-of time or memory, reaches its own size, fuel or stack limits, or declines an
-unsupported feature), con-leche from the same release decides instead.
-con-leche has a machine-checked consistency proof, and con-ron is proved to
-match it. A con-ron rejection is final and is never handed to con-leche. If
-neither can decide, the run stops without a verdict. Palomar has no
-single-kernel passing result, and any rejection blocks the run.
+kernel. The second kernel is con-ron, and no other checker decides in its
+place. When con-ron cannot decide because it runs out of time or memory, or
+reaches its own size, fuel or stack limits, it runs once more with a much
+larger stack and a time limit that scales with the run's execution profile. A
+rejection on either attempt is final. If con-ron still cannot decide, or it
+declines an unsupported feature, the run stops without a verdict; that outcome
+is Palomar's to examine, not the submitter's, and maintainers retry it by
+hand. Palomar has no single-kernel passing result, and any rejection blocks
+the run.
 
 The submitted `enable_nanoda` field is optional and non-authoritative. Palomar
 does not reject a repository because the field is absent or false; it runs the
@@ -129,11 +131,11 @@ mandatory second kernel, is not an editorial finding or a reason to lower a
 score. Positive and ill-typed negative controls must establish that each
 checker works before candidate verification begins.
 
-Technical Maintainers may update con-ron and con-leche independently of the
-source compiler through the verifier's reviewed checker manifest. An override
-must bind the exact source toolchain to one official release, authenticate the
-archive and both executable checksums, pass the same controls, and record the
-executables actually run and their release provenance in mechanical evidence.
+Technical Maintainers may update con-ron independently of the source compiler
+through the verifier's reviewed checker manifest. An override must bind the
+exact source toolchain to one official release, authenticate the archive and
+the executable checksum, pass the same controls, and record the executable
+actually run and its release provenance in mechanical evidence.
 Submitters cannot select overrides; failed authentication or controls stop
 verification.
 
@@ -141,7 +143,7 @@ verification.
 `schema_version` and `minimum`; it neither selects nor pins trusted tools. The
 verifier derives the `lean4export` release tag from the submitted Lean version,
 resolves that tag once to an exact commit, and records the commit. Comparator,
-NanoDa, con-ron, con-leche, and Landrun use fixed verifier pins. The mechanical and render reports
+NanoDa, con-ron, and Landrun use fixed verifier pins. The mechanical and render reports
 record every exact trusted-tool revision used for the run.
 
 `PalomarSubmission/verso-toolchains.json` maps Lean versions to exact commits on
