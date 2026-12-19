@@ -441,6 +441,13 @@ per-repository administrator grant before the tag is written, and every
 repository, commit, tag, and receipt is read back. Any failure stops
 registration.
 
+Each archive repository also has one branch, `palomar`, as its default branch,
+so its front page shows preserved files. When a version is registered, the
+branch moves to that version's commit in each of its archive repositories, and
+it only ever names a commit the same repository already holds under a
+preservation tag. The tags remain the permanent record; the branch is a
+convenience, and a failure to move it does not stop registration.
+
 The record and `source-archive.json` bind the complete source graph to those
 repositories and tags. Availability monitoring checks both original and preserved
 commits. The intentional preservation promise is this maintained archive
