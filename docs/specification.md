@@ -140,9 +140,9 @@ Submitters cannot select overrides; failed authentication or controls stop
 verification.
 
 In the candidate's Solution build, each Lean compile may wait before it starts
-while the runner's memory is nearly full, for at most 600 seconds, so that
-large projects run out of memory less often
-(`PalomarSubmission/docs/lean-start-wait.md`). The wait changes neither Lake's
+while the runner's memory is nearly full, counting about 2 GiB for each compile
+already running, for at most 600 seconds, so that large projects run out of
+memory less often (`PalomarSubmission/docs/lean-start-wait.md`). The wait changes neither Lake's
 scheduling nor its environment, and the official compiler then runs with the
 same arguments, environment and outputs. The Challenge compilation, the
 exports, Comparator and every kernel check run without it.
