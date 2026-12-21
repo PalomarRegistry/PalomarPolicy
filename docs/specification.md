@@ -147,6 +147,15 @@ scheduling nor its environment, and the official compiler then runs with the
 same arguments, environment and outputs. The Challenge compilation, the
 exports, Comparator and every kernel check run without it.
 
+An execution profile may also cap the Lean thread pool for the candidate's
+Solution build alone (`solution_build_threads` in
+`PalomarSubmission/execution-profiles.json`, passed as `LEAN_NUM_THREADS`).
+That bounds how many compiles Lake runs at once and the threads each uses, so
+that a host with many more CPUs than its memory can feed does not stall the
+build. Only the operator-only BAIF profile sets it, at 32. It changes how much
+of the build runs in parallel, not what is built or checked, and no other stage
+sees it.
+
 `PalomarSubmission/toolchains.json` is closed to exactly the fields
 `schema_version` and `minimum`; it neither selects nor pins trusted tools. The
 verifier derives the `lean4export` release tag from the submitted Lean version,
