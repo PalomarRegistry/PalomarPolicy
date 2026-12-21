@@ -139,6 +139,14 @@ actually run and its release provenance in mechanical evidence.
 Submitters cannot select overrides; failed authentication or controls stop
 verification.
 
+In the candidate's Solution build, each Lean compile may wait before it starts
+while the runner's memory is nearly full, counting about 2 GiB for each compile
+already running, for at most 600 seconds, so that large projects run out of
+memory less often (`PalomarSubmission/docs/lean-start-wait.md`). The wait changes neither Lake's
+scheduling nor its environment, and the official compiler then runs with the
+same arguments, environment and outputs. The Challenge compilation, the
+exports, Comparator and every kernel check run without it.
+
 `PalomarSubmission/toolchains.json` is closed to exactly the fields
 `schema_version` and `minimum`; it neither selects nor pins trusted tools. The
 verifier derives the `lean4export` release tag from the submitted Lean version,
