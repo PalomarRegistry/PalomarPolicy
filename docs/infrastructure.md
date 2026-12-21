@@ -78,14 +78,18 @@ must remain configured as follows:
 repository is a plain, empty repository, not a GitHub fork: a fork would copy
 every branch of the source, unrelated work in progress included. It carries the
 description `Palomar archive copy of <network root> (preserved commits only)`
-and receives only preserved commits, their history, and their tags. Archive
-forks created before this change remain in use. Creating the repository
+and receives only preserved commits, their history, and their tags, plus a
+`palomar` default branch pointing at the newest registered commit it holds.
+Archive forks created before this change remain in use. Creating the repository
 initially gives the creator direct administrator access to it.
 Registration creates and reads back an immutable-tag ruleset, removes that
 direct administrator grant, and only then writes the preservation tag using the
 organization's base Write permission. The ruleset allows creation of new
 `refs/tags/palomar/**/*` refs but has no bypass actor and rejects updates or
-deletions of an existing preservation ref. Organizations cannot star GitHub
+deletions of an existing preservation ref. Moving the `palomar` branch needs
+only Write. GitHub makes the first branch of a repository with none its
+default; an organization owner sets the default on older archive repositories
+with PalomarReviewer `tools/archive_branches.py`. Organizations cannot star GitHub
 repositories, but `PalomarArchivist` is a user account and can. A separate
 post-registration reconciler stars only each registered record's original
 top-level source, not dependencies or archive repositories, and verifies the star before

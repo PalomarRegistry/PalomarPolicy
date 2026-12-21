@@ -184,7 +184,8 @@ preserved fork and tags in `PalomarArchive`, the public verification run and
 its logs, and the generated feeds and derived pages.
 
 Where an upheld complaint reaches preserved source, what a Moderator can
-authorize is deletion of the preserved fork and its preservation tags from the
+authorize is deletion of the preserved fork and its preservation tags, and the
+`palomar` branch wherever it names a removed commit, from the
 `PalomarArchive` namespace. That is the mechanism, and it is the only one:
 GitHub does not allow a public fork's visibility to be changed, so there is no
 option of quietly making the copy non-public, and deletion is what an
