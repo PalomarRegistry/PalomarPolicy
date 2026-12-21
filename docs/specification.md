@@ -156,6 +156,12 @@ build. Only the operator-only BAIF profile sets it, at 32. It changes how much
 of the build runs in parallel, not what is built or checked, and no other stage
 sees it.
 
+An execution profile may also set how many workers con-ron replays the export
+with (`con_ron_jobs` in `PalomarSubmission/execution-profiles.json`). Each
+worker adds memory, so profiles without it use 2, which fits the standard
+runners; the 32x64 tier sets 8 and the operator-only AWS and BAIF profiles set
+32. The count changes how fast con-ron decides, not what it checks.
+
 `PalomarSubmission/toolchains.json` is closed to exactly the fields
 `schema_version` and `minimum`; it neither selects nor pins trusted tools. The
 verifier derives the `lean4export` release tag from the submitted Lean version,
