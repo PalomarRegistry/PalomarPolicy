@@ -86,8 +86,16 @@ Registration creates and reads back an immutable-tag ruleset, removes that
 direct administrator grant, and only then writes the preservation tag using the
 organization's base Write permission. The ruleset allows creation of new
 `refs/tags/palomar/**/*` refs but has no bypass actor and rejects updates or
-deletions of an existing preservation ref. Moving the `palomar` branch needs
-only Write. GitHub makes the first branch of a repository with none its
+deletions of an existing preservation ref. A plain archive repository also gets
+a second no-bypass ruleset, `Palomar archive: only the palomar branch`, which
+rejects creating or updating any branch except `refs/heads/palomar`. The
+`palomar` branch carries submitted files, `.github/dependabot.yml` included, so
+without it Dependabot pushes its own branches into the archive. It does not
+target tags and excludes `palomar`, so it never blocks the reviewer's own
+writes. Archive forks carry their source's branches by design and get only the
+tag ruleset. Registration reports, but does not refuse, a plain repository whose
+branch ruleset is missing or wrong once the archive identity can no longer
+repair it. Moving the `palomar` branch needs only Write. GitHub makes the first branch of a repository with none its
 default; an organization owner sets the default on older archive repositories
 with PalomarReviewer `tools/archive_branches.py`. Organizations cannot star GitHub
 repositories, but `PalomarArchivist` is a user account and can. A separate
@@ -166,7 +174,8 @@ author consents to register a review that identified no blocking problem
   -> resolve the submitted repository, every pinned Git dependency, and any
      separately recorded substantive formalization
   -> create or reuse one PalomarArchive repository per GitHub fork network
-  -> install and verify the immutable preservation-tag ruleset
+  -> install and verify the immutable preservation-tag ruleset, and on a
+     plain archive repository the palomar-only branch ruleset
   -> remove PalomarArchivist's direct repository administrator grant
   -> create and read back a record-specific tag for every registered commit
   -> bind source-archive.json and the preservation map into the database record
