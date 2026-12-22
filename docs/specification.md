@@ -13,11 +13,11 @@ later policy changes do not reinterpret an earlier outcome.
 
 | Component | Authority | Must not do |
 | --- | --- | --- |
-| `PalomarServer` | Intake, GitHub push-access check, private status access, withdrawal, and registration consent; for confidential submissions also the one-time source snapshot, the lifecycle record, certificates, submit publicly, and withdrawal cleanup | Execute source, run editorial review, or write registry records |
+| `PalomarServer` | Intake, GitHub push-access check, private status access, withdrawal, and registration consent; for confidential submissions also the one-time source snapshot, the lifecycle record, certificates, submit publicly, and the withdrawal tombstone | Execute source, run editorial review, or write registry records |
 | `PalomarSubmission` | Public mechanical verification and registrable-Challenge rendering, as reusable workflows that confidential runs also call | Hold private identity or review state, or decide editorial policy |
 | `PalomarConfidentialRuns` | Private repository in which confidential verification and render runs execute, calling the `PalomarSubmission` workflows | Contain verifier code of its own, hold secrets, or become public |
-| `PalomarSubmissionState` | Private append-only submission state and scheduled orchestration | Publish unregistered review outcomes or define policy |
-| `PalomarPolicy` | Submission rules, rubric, prompts, review and correction-decision schemas, the confidential invite list, and the certificate public keys | Hold submissions, registered records, or credentials |
+| `PalomarSubmissionState` | Private append-only submission state and scheduled orchestration, including confidential withdrawal cleanup | Publish unregistered review outcomes or define policy |
+| `PalomarPolicy` | Submission rules, rubric, prompts, review and correction-decision schemas, and the certificate public keys | Hold submissions, registered records, or credentials |
 | `PalomarTemplate` | Reusable submission starter and CI example | Define binding policy or registry truth |
 | `PalomarReviewer` | Automated editorial review, deterministic correction decisions, evidence validation, source preservation, registration PR preparation, clean-check merge, and finalization | Change policy, register without consent, or treat model output as trusted instructions |
 | `PalomarDatabase` | Private canonical ledger, immutable record schemas, and filtered-publication tooling | Perform intake, execute source, or conduct review |
@@ -488,6 +488,9 @@ cache objects, or other non-Git artifacts.
 
 ## Confidential submissions
 
+Confidential submission is not open yet. When it opens, access will be by
+invitation.
+
 A confidential submission is verified and reviewed like an ordinary one, but
 nothing about it appears on any public Palomar surface. It lets the author of an
 article under confidential journal review give the journal a signed certificate
@@ -500,11 +503,13 @@ author-facing account is
 
 Confidential mode is an invited pilot. Intake is refused unless the submission
 server's confidential switch is on and a Technical Maintainer has invited the
-submitting GitHub account by its numeric user ID. The invite list is a private
-setting of the submission server, not a public file, because a public list
-would hint at who has an article under review. Every refusal, for any reason,
-has the same wording, so intake cannot be used to probe which private
-repositories exist. Confidential mode is for new results only, not for new
+submitting GitHub account by its numeric user ID; Technical Maintainers
+themselves may submit while the switch is on, for testing. The invite list is a
+private setting of the submission server, not a public file, because a public
+list would hint at who has an article under review. Palomar reads nothing about
+the repository until the author has signed in and proved push access, and a
+refusal for the switch or the invitation does not say which applied, so intake
+cannot be used to probe which private repositories exist. Confidential mode is for new results only, not for new
 versions, corrections, or repairs of public entries. The pilot accepts only:
 
 - a submitted repository that is public, or private with the read-only Palomar
@@ -512,21 +517,25 @@ versions, corrections, or repairs of public entries. The pilot accepts only:
 - public dependencies;
 - a plain Git tree: no submodules, no Git LFS, and no `.gitattributes` filter or
   export rules. Palomar checks the original commit's tree at intake and refuses
-  anything else.
+  anything else;
+- a commit whose tarball is at most 16 MiB, and at most 32 MiB unpacked.
 
 The editorial standard is unchanged, the notability floor included.
 
 ### Source
 
-Palomar reads the source exactly once. At intake the submission server mints a
-read-only token for that one repository, downloads the submitted commit as a
-tarball, stores it in private R2 storage with its SHA-256, and discards the
-token. Palomar keeps no access to the repository afterwards and never fetches
-from it again. Verification and rendering run in the private repository
+Palomar reads the source exactly once. At intake the submission server
+downloads the submitted commit as a tarball, stores it in private R2 storage
+with its SHA-256, and never fetches the repository's contents again. For a
+private repository it reads through a read-only Palomar Source token minted for
+that one repository and discarded straight afterwards; a public repository is
+read as for any submission. The server uses the Source App once more, when the
+author submits publicly, to check push access. Verification and rendering run in the private repository
 `PalomarConfidentialRuns`, using the same `PalomarSubmission` workflows as every
 submission, on the stored tarball after checking its hash. Run titles carry
-only the submission identifier, runs write no caches, and operator alerts are
-redacted to the identifier, phase, and diagnostic code.
+only the submission identifier or an opaque render request identifier, runs
+write no caches, and operator alerts are redacted to the identifier, the
+private run number, the phase and stage, and the diagnostic code.
 
 ### Review and hold
 
@@ -557,9 +566,12 @@ certificate key. Later downloads return the same pair. The public keys are in
 - The **anonymous certificate**, for double-blind review, contains only a random
   identifier, the Challenge text, the Lean toolchain, and the verdict.
 
-A certificate's status is given only by
-`https://submit.palomar-registry.org/api/cert/<id>`, which anyone may query and
-which returns `valid` or `withdrawn`. Submitting publicly does not change it.
+A certificate's status is given only by the address printed on it,
+`https://submit.palomar-registry.org/api/cert/<id>`, where `<id>` is the
+submission identifier on the full certificate and the random identifier on the
+anonymous one. Anyone may query it, and it returns `valid` or `withdrawn`.
+Submitting publicly does not change it. The address, like every confidential
+route, answers only while confidential intake is open.
 
 The anonymous certificate omits the authors, the repository, the commit, every
 hash, the date, and the submission identifier. It does not hide what the
@@ -575,9 +587,12 @@ signed document cannot be recalled once downloaded.
 ### Submit publicly
 
 To publish, the author makes the repository public and presses "submit
-publicly". Palomar checks, at that moment, that the signed-in account has push
-access to the repository, as at intake, that the repository is public, and that
-the commit is reachable, then creates an ordinary public submission of that commit.
+publicly". Palomar checks, at that moment, that the repository is public and is the
+same repository, that the commit is on its default branch, and that the account
+that proved push access at intake still has it. It checks that access through
+the Palomar Source App, so the App must be installed on the repository then,
+even if the repository was public at intake. It then creates an ordinary public
+submission of that commit.
 Pressing again returns the same public submission. From there the ordinary
 pipeline applies: it re-verifies, renders, and re-reviews under the normal
 rules, and registers only with the author's ordinary consent. The public
@@ -594,13 +609,14 @@ the withdrawal does not affect. Withdrawal makes both certificates read
 `withdrawn` at once, stops any running confidential job before it uploads
 anything, and deletes:
 
-- the submission's R2 objects: tarball, lifecycle record, certificates, and any
-  confidential error text;
+- the submission's R2 objects: tarball, lifecycle record, certificates, any
+  confidential error text, and the mapping from the anonymous certificate's
+  identifier;
 - its runs, logs, and artifacts in `PalomarConfidentialRuns`;
-- its confidential files in the current tree of private state.
+- its record and every index mention of it in the current tree of private state.
 
-The cleanup checks that each is gone and is retried daily until it succeeds. A
-tombstone holding only the identifier and dates remains, so the status address
+The cleanup checks that each is gone and runs again daily until it succeeds. A
+tombstone holding only the identifier, dates, and cleanup state remains, so the status address
 keeps answering `withdrawn`.
 
 Retained:

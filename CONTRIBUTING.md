@@ -1157,6 +1157,9 @@ registration but does not change the review outcome.
 
 ### 8.1 Confidential submissions
 
+Confidential submission is not open yet. When it opens, access will be by
+invitation.
+
 A confidential submission is for a formalisation that accompanies an article
 under confidential review at a journal. Palomar verifies and reviews it as it
 would any submission, publishes nothing about it, and gives you a signed
@@ -1172,16 +1175,18 @@ entries. During the pilot, a confidential submission must:
 
 - depend only on public repositories;
 - be a plain Git tree: no submodules, no Git LFS, and no `.gitattributes`
-  filter or export rules.
+  filter or export rules;
+- be at most 16 MiB as a compressed tarball, and at most 32 MiB unpacked.
 
 The submitted repository itself may be private. To submit a private
 repository, install the read-only Palomar Source GitHub App on that repository
 only.
 
 **What Palomar does with your source.** At intake Palomar downloads the
-submitted commit once, as a tarball, and keeps that snapshot. It does not keep
-access to your repository and never reads it again, so you may uninstall the App
-afterwards.
+submitted commit once, as a tarball, and keeps that snapshot. It never reads
+your repository's contents again. Keep the Palomar Source App installed until
+you submit publicly, even if your repository was public at intake: Palomar uses
+it then to check your push access.
 
 **The standard is unchanged.** The review applies every requirement in this
 document, including the research-interest requirement in section 7. You receive
@@ -1213,7 +1218,9 @@ Palomar has no email: your status page is the only place it tells you
 anything, so keep the status link.
 
 **Publishing.** Make your repository public, then press **Submit publicly** on
-the status page (you need push access to the repository, as at intake). Palomar then
+the status page. The account that submitted must still have push access, the
+Palomar Source App must still be installed, and the commit must be on the
+repository's default branch. Palomar then
 handles that commit as an ordinary public submission: it is verified and
 reviewed again under the normal rules, and registered only if you consent as
 usual. The public review is independent and could, rarely, disagree. Nothing

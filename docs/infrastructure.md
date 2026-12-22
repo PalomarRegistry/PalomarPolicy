@@ -142,15 +142,16 @@ resources, none of which may become public:
 | --- | --- |
 | Private repository `PalomarRegistry/PalomarConfidentialRuns` | Members are Technical Maintainers only; no secrets; caller workflows that only call the pinned `PalomarSubmission` workflows; no cache writes |
 | GitHub App "Palomar Source" | Repository Contents read and Metadata read only, on selected repositories; its private key is a `palomar-server` Worker secret and never reaches a workflow |
-| Private R2 storage bound only to `palomar-server` | `conf/<id>/` holds the tarball, lifecycle record, certificates, and confidential error text; `conf-tombstones/<id>` holds only the identifier, dates, and cleanup state |
+| Private R2 bucket `palomar-confidential-source` | Bound to `palomar-server` as `CONFIDENTIAL_SOURCE`; reached otherwise only through the two R2 tokens listed under [Cloudflare](#cloudflare). `conf/<id>/` holds the tarball, lifecycle record, certificates, and confidential error text; `conf-anon/<anonymous id>` maps an anonymous certificate to its submission; `conf-tombstones/<id>` holds only the identifier, dates, and cleanup state |
 | Certificate signing key | Ed25519 private key as a `palomar-server` Worker secret; its public half is in [`keys/certificates.json`](../keys/certificates.json) |
 | Intake switch `CONFIDENTIAL_INTAKE` | A `palomar-server` variable: `off`, `test` (Technical Maintainers only), or `invited`; confidential intake is refused unless it is `test` or `invited` |
-| Invite list `CONFIDENTIAL_INVITES` | A private `palomar-server` setting listing invited numeric GitHub user IDs, changed by a Technical Maintainer; in `invited` mode intake is refused for any account not on it |
+| Invite list `CONFIDENTIAL_INVITES` | A private `palomar-server` setting listing invited numeric GitHub user IDs, changed by a Technical Maintainer; while the switch is on, Technical Maintainers may also submit; in `invited` mode intake is refused for any other account not on it |
 
-Runs receive a 24-hour presigned read of one tarball, never a token. The
-withdrawal cleanup job deletes the locations listed in the specification and
-checks each is gone; a daily scheduled run re-dispatches any tombstone whose
-cleanup is still pending. All confidential reviews are to run in one OpenAI
+Runs receive a 24-hour presigned read of one tarball and a seven-day presigned
+read of its tombstone, never a token. The withdrawal cleanup job,
+`PalomarSubmissionState` `confidential-cleanup.yml`, deletes the locations
+listed in the specification and checks each is gone; it also runs daily and
+finishes every tombstone whose cleanup is still pending. All confidential reviews are to run in one OpenAI
 project with zero data retention. That project does not exist yet, so today
 confidential reviews run in Palomar's ordinary OpenAI project, under OpenAI's
 standard retention.
@@ -359,6 +360,8 @@ tokens are at <https://dash.cloudflare.com/profile/api-tokens>, signed in as
 | **palomar worker deployment token** | account token, `palomar` | *unverified:* Account Workers Scripts Edit and Account Workers R2 Storage Read (added 2026-11-30). Must not have Workers Routes Edit | `PalomarServer` secret `CLOUDFLARE_API_TOKEN` | `PalomarServer` `test.yml` job `deploy` |
 | **PalomarDatabaseTools GitHub deploy** | account token, `palomar` | *unverified:* Account Workers Scripts Edit; Zone Workers Routes Edit on `palomar-registry.org` | `PalomarDatabaseTools` `production` environment secret `CLOUDFLARE_API_TOKEN` | `PalomarDatabaseTools` `deploy-worker.yml` |
 | **R2 publisher** (name *unverified*) | account token, `palomar`, R2 | Workers R2 Storage Bucket Item Write on `palomar-public-data` only | `PalomarDatabase` secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | `PalomarDatabase` `publish.yml`, `publish-health.yml`, `source-availability.yml`, `whole-database-sweep.yml` |
+| `palomar-confidential-server-read` | account token, `palomar`, R2 | Workers R2 Storage Bucket Item Read on `palomar-confidential-source` (bucket restriction *unverified*) | `palomar-server` Worker secrets `CONFIDENTIAL_R2_ACCESS_KEY_ID`, `CONFIDENTIAL_R2_SECRET_ACCESS_KEY` | the server, only to presign the reads that confidential runs receive |
+| `palomar-confidential-state-rw` | account token, `palomar`, R2 | Workers R2 Storage Bucket Item Write on `palomar-confidential-source` (bucket restriction *unverified*) | `PalomarSubmissionState` secrets `PALOMAR_CONFIDENTIAL_R2_ACCESS_KEY_ID`, `PALOMAR_CONFIDENTIAL_R2_SECRET_ACCESS_KEY`, with `PALOMAR_CONFIDENTIAL_R2_ENDPOINT` and `PALOMAR_CONFIDENTIAL_R2_BUCKET` | `PalomarSubmissionState` `reviewer.yml`, `registration.yml`, `confidential-cleanup.yml` |
 | **palomar cost modelling** | user token | Account Analytics Read on `palomar` | `PalomarSubmissionState` secret `CLOUDFLARE_API_TOKEN` | `PalomarSubmissionState` `cost-monitor.yml` |
 
 The two deployment tokens are separate credentials owned by different
@@ -387,6 +390,8 @@ bindings and need no R2 credential.
 | `PALOMAR_QUERY_UPDATE_TOKEN` | `palomar-data` Worker secret and `PalomarDatabase` Actions secret, the same value | `PalomarDatabase` `publish.yml` and `whole-database-sweep.yml`, writing the D1 query index |
 | `PALOMAR_AVAILABILITY_UPDATE_TOKEN` | `palomar-data` and `palomar-data-staging` Worker secrets and the `PalomarDatabaseTools` `source-availability-production` environment secret, the same value | `PalomarDatabaseTools` `source-availability.yml` |
 | `TOKEN_PEPPER` | `palomar-server` Worker secret | the server's peppered State indexes and identity cookies |
+| `CERTIFICATE_SIGNING_KEY` | `palomar-server` Worker secret, an Ed25519 key in PKCS#8 | signing confidential certificates; its public half is in [`keys/certificates.json`](../keys/certificates.json) |
+| `CONFIDENTIAL_INVITES` | `palomar-server` Worker secret; not a credential, but kept secret | the confidential invite list |
 
 The first two are random values of at least 32 bytes generated by an operator.
 Rotate them by putting the new value into the Worker first and then into the
@@ -401,7 +406,8 @@ procedure in the PalomarServer README, "Rotating the state pepper".
 | --- | --- | --- | --- | --- |
 | GitHub OAuth App (name and owner *unverified*) | OAuth App, callback `https://submit.palomar-registry.org/oauth/callback` | no scopes requested | `palomar-server` Worker secrets `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | browser and dashboard sign-in, push-access checks, challenge gists |
 | **Palomar State Writer** (`palomar-state-writer`, 5858155) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmissionState` | Contents write, Actions write, Metadata read | `palomar-server` Worker secrets `STATE_APP_ID`, `STATE_APP_PRIVATE_KEY` | the server's State writes and reviewer dispatch |
-| **Palomar Verification Dispatcher** (`palomar-verification-dispatcher`, 5858166) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmission` | Actions write, Metadata read | `palomar-server` Worker secrets `SUBMISSION_APP_ID`, `SUBMISSION_APP_PRIVATE_KEY` | starting and reading verification runs |
+| **Palomar Verification Dispatcher** (`palomar-verification-dispatcher`, 5858166) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmission` and `PalomarConfidentialRuns` | Actions write, Metadata read | `palomar-server` Worker secrets `SUBMISSION_APP_ID`, `SUBMISSION_APP_PRIVATE_KEY` | starting and reading verification runs |
+| **Palomar Source** (`palomar-source`, 5960814) | GitHub App owned by `PalomarRegistry`, installed by authors on their own repositories, not on `PalomarRegistry` | Contents read, Metadata read | `palomar-server` Worker secrets `SOURCE_APP_ID`, `SOURCE_APP_PRIVATE_KEY` | the server's one-time read of a private confidential source, and the push-access check when a confidential submission is submitted publicly; its tokens never reach a workflow |
 | **Palomar Registrar** (`palomar-registrar`, 6066794) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmissionState`, `PalomarSubmission`, `PalomarConfidentialRuns` and `PalomarDatabase` | Actions, Contents and Pull requests read and write, Metadata read; no Workflows | `PalomarSubmissionState` secret `PALOMAR_REGISTRAR_PRIVATE_KEY`, variable `PALOMAR_REGISTRAR_CLIENT_ID` | review, registration, repair, queue sweep, alert recovery, confidential cleanup and registration stall workflows, through hour-long installation tokens; there is no fallback credential, and each workflow fails if the variable or key is missing |
 | **PalomarSubmissions** (retired) | fine-grained token of `kim-em`, resource owner `PalomarRegistry`; revoked on 2026-12-10 | none | nothing: the `PalomarSubmissionState` secret `PALOMAR_GITHUB_TOKEN` was deleted on 2026-12-10 | nothing; the workflows no longer fall back to it |
 | Archive token (note *unverified*) | classic token of `PalomarArchivist` | `public_repo`, `workflow` | `PalomarSubmissionState` secret `PALOMAR_ARCHIVE_TOKEN` | registration, source preservation, starring |
@@ -409,7 +415,7 @@ procedure in the PalomarServer README, "Rotating the state pepper".
 | Billing token (owner and name *unverified*) | fine-grained token, resource owner `PalomarRegistry` | organization Administration read | `PalomarSubmissionState` secret `PALOMAR_BILLING_TOKEN` | `cost-monitor.yml` |
 | Web publication token (owner and name *unverified*) | fine-grained token, resource owner `PalomarRegistry` | Contents read and write on `PalomarWeb` only | `PalomarSubmissionState` secret `PALOMAR_WEB_TOKEN` | `cost-monitor.yml`, publishing `costs.html` |
 
-The installation repository lists of both Apps are *unverified*. App private
+The installation repository lists of the Apps are *unverified*. App private
 keys are stored as PKCS#8 (`openssl pkcs8 -topk8 -nocrypt -in key.pem`). To
 rotate one, generate a new private key in the App's settings, replace the Worker
 secret with `npx wrangler secret put`, confirm the server works, and then delete
