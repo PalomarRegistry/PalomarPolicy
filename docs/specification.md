@@ -123,13 +123,17 @@ NanoDa replays the proof afterwards as an advisory checker, under its own time
 and memory caps. Its acceptance is recorded. A recognised NanoDa size limit,
 stack overflow, or exhausted cap is reported as a non-retryable warning, never
 as a rejection or a kernel disagreement; any other NanoDa failure blocks the
-run. The mechanical report records bounded evidence of every attempt and only
+run. Lean v4.38.0-rc1 and later ship without NanoDa until it catches up with
+Lean's kernel changes. For those toolchains NanoDa runs when the toolchain
+bundles it; otherwise the mechanical report records that it did not run, as a
+non-retryable warning, and verification continues with Lean's kernel and
+con-ron. Earlier toolchains must bundle it. The mechanical report records bounded evidence of every attempt and only
 the successful independent kernels in `kernels`; the registry displays that
 successful set. A checker that did not accept is never described as having
 verified any part of the proof. Which independent kernels accepted, beyond the
 mandatory second kernel, is not an editorial finding or a reason to lower a
 score. Positive and ill-typed negative controls must establish that each
-checker works before candidate verification begins.
+checker that will run works before candidate verification begins.
 
 Technical Maintainers may update con-ron independently of the source compiler
 through the verifier's reviewed checker manifest. An override must bind the
