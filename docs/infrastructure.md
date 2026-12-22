@@ -380,7 +380,7 @@ procedure in the PalomarServer README, "Rotating the state pepper".
 | GitHub OAuth App (name and owner *unverified*) | OAuth App, callback `https://submit.palomar-registry.org/oauth/callback` | no scopes requested | `palomar-server` Worker secrets `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` | browser and dashboard sign-in, push-access checks, challenge gists |
 | **Palomar State Writer** (`palomar-state-writer`, 5858155) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmissionState` | Contents write, Actions write, Metadata read | `palomar-server` Worker secrets `STATE_APP_ID`, `STATE_APP_PRIVATE_KEY` | the server's State writes and reviewer dispatch |
 | **Palomar Verification Dispatcher** (`palomar-verification-dispatcher`, 5858166) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmission` | Actions write, Metadata read | `palomar-server` Worker secrets `SUBMISSION_APP_ID`, `SUBMISSION_APP_PRIVATE_KEY` | starting and reading verification runs |
-| **Palomar Registrar** (`palomar-registrar`, 6066794) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmissionState`, `PalomarSubmission`, `PalomarConfidentialRuns` and `PalomarDatabase` | Actions, Contents and Pull requests read and write, Metadata read; no Workflows | `PalomarSubmissionState` secret `PALOMAR_REGISTRAR_PRIVATE_KEY`, variable `PALOMAR_REGISTRAR_CLIENT_ID` | review, registration, repair, queue sweep, alert recovery and confidential cleanup workflows, through hour-long installation tokens; there is no fallback credential, and each workflow fails if the variable or key is missing |
+| **Palomar Registrar** (`palomar-registrar`, 6066794) | GitHub App owned by `PalomarRegistry`, installed on `PalomarSubmissionState`, `PalomarSubmission`, `PalomarConfidentialRuns` and `PalomarDatabase` | Actions, Contents and Pull requests read and write, Metadata read; no Workflows | `PalomarSubmissionState` secret `PALOMAR_REGISTRAR_PRIVATE_KEY`, variable `PALOMAR_REGISTRAR_CLIENT_ID` | review, registration, repair, queue sweep, alert recovery, confidential cleanup and registration stall workflows, through hour-long installation tokens; there is no fallback credential, and each workflow fails if the variable or key is missing |
 | **PalomarSubmissions** (retired) | fine-grained token of `kim-em`, resource owner `PalomarRegistry`; revoked on 2026-12-10 | none | nothing: the `PalomarSubmissionState` secret `PALOMAR_GITHUB_TOKEN` was deleted on 2026-12-10 | nothing; the workflows no longer fall back to it |
 | Archive token (note *unverified*) | classic token of `PalomarArchivist` | `public_repo`, `workflow` | `PalomarSubmissionState` secret `PALOMAR_ARCHIVE_TOKEN` | registration, source preservation, starring |
 | Repair token (note *unverified*) | classic token of `palomar-repair` | `repo` | `PalomarSubmissionState` secret `PALOMAR_REPAIR_TOKEN` | `repairer.yml` |
@@ -414,7 +414,7 @@ host, and no repository or Worker secret is involved.
 | --- | --- | --- | --- | --- |
 | `palomar-review` | OpenAI service-account key in the production project (project name **Default project** *unverified*) | that project's model access | `PalomarSubmissionState` secret `OPENAI_API_KEY` | `reviewer.yml`, through the trusted model broker only |
 | **palomar cost modelling** | OpenAI organization admin key | organization Costs read | `PalomarSubmissionState` secret `OPENAI_ADMIN_KEY` | `cost-monitor.yml` |
-| Zulip bot (name and realm *unverified*) | bot email and API key | posting to the operator stream | `PalomarSubmissionState` secrets `PALOMAR_ZULIP_EMAIL`, `PALOMAR_ZULIP_API_KEY` | `reviewer.yml` notifier, `operator-alert-recovery.yml`, `cost-monitor.yml` failure alert |
+| Zulip bot (name and realm *unverified*) | bot email and API key | posting to the operator stream | `PalomarSubmissionState` secrets `PALOMAR_ZULIP_EMAIL`, `PALOMAR_ZULIP_API_KEY` | `reviewer.yml` notifier, `operator-alert-recovery.yml`, `registration-stalls.yml`, `cost-monitor.yml` failure alert |
 
 The cost-monitor credentials have their own runbook in the private
 PalomarSubmissionState repository, `docs/cost-monitor.md`.
@@ -507,6 +507,19 @@ change, waiting for its validation, merging, and finalizing are not four passes
 and up to eight hours apart. The finalize arm is recovery for a registration
 whose job died between opening the change and merging it. Review, registration,
 and finalization are serialized by one workflow concurrency group.
+
+A database change that GitHub never started validating (no `Validate database`
+run for its head ten minutes after the head was committed and the change
+opened) is closed and
+reopened by the registration pass, at most twice per head commit. A change
+whose submitter has withdrawn is closed unmerged, with its branch deleted, once
+the pass reads the record as withdrawn and the change is on that submission's
+own registration branch; each pass also lists the open database changes, so one
+left open after its record left the queue is still closed. Independently of the
+Reviewer, the hourly State workflow `registration-stalls.yml` posts each
+registration change open for more than two hours, and each consented record
+whose change was recorded more than two hours ago without being finalized, once
+to the operator Zulip topic.
 
 That pass reads its work from `index/open.json`, an index of the open
 submissions that each transition maintains as it goes. Listing `submissions/`
