@@ -469,7 +469,10 @@ so its front page shows preserved files. When a version is registered, the
 branch moves to that version's commit in each of its archive repositories, and
 it only ever names a commit the same repository already holds under a
 preservation tag. The tags remain the permanent record; the branch is a
-convenience, and a failure to move it does not stop registration.
+convenience, and a failure to move it does not stop registration. A no-bypass
+ruleset on each plain archive repository rejects creating or updating any other
+branch, so automation acting on the preserved files, such as Dependabot, cannot
+add commits to the archive.
 
 The record and `source-archive.json` bind the complete source graph to those
 repositories and tags. Availability monitoring checks both original and preserved
