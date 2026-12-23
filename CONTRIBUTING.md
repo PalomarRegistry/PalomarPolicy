@@ -331,10 +331,17 @@ recursively. Every file in that closure must be one of:
 - Lean core;
 - Mathlib at a verified revision in its canonical repository, together with the
   exact dependencies pinned by Mathlib's manifest;
-- Tau Ceti at a verified revision in its canonical repository, together with
-  the exact dependencies pinned by Tau Ceti's manifest.
+- Tau Ceti at a commit named exactly by a tag in its canonical repository
+  `TauCetiProject/TauCeti` whose name matches
+  `^v4\.\d+\.\d+(-rc\d+)?(\+patch\d+)?$` (a toolchain release or release
+  candidate, optionally `+patchN`) or `^main-\d{4}-\d{2}-\d{2}$` (a dated
+  nightly), together with the exact dependencies pinned by Tau Ceti's
+  manifest. Being an ancestor of Tau Ceti's `main` branch is not enough.
 - CSLib at a verified revision in its canonical repository, together with the
   exact dependencies pinned by CSLib's manifest.
+
+Verification checks the Tau Ceti tag rule when a submission is verified or
+retried; it does not reopen registered entries.
 
 No other project-specific source may occur in the Challenge's transitive import
 closure. Recursive imports are treated exactly like direct imports. Previous
