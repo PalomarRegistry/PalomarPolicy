@@ -436,6 +436,19 @@ maintainer's own `gh` login mints for that one ephemeral runner. No
 registration token or other long-lived GitHub credential is stored on either
 host, and no repository or Worker secret is involved.
 
+A trial routes a capped share of routine verification to
+`palomar-baif-shared-16x32-v1`: up to four slots on the same BAIF machine, each
+an unprivileged user of its own with 16 CPUs and 32 GiB, like the default
+Namespace tier (PalomarSubmission `ops/baif-runner/shared`). The Submission
+Server chooses that profile for a share of public admissions, set by a State
+file, and moves a job that no slot has started within minutes back to
+`palomar-namespace-16x32-v1`, cancelling the waiting run with the Verification
+Dispatcher's existing Actions permission. Each slot's runner registers from a
+just-in-time configuration as above; the difference is that a systemd timer on
+the operator's machine mints them unattended with the operator's own `gh`
+login, one per job. The host still stores no GitHub credential, and no new
+credential, repository secret or Worker secret exists for the trial.
+
 ### OpenAI and Zulip
 
 | Name | Type | Scopes | Stored as | Used by |
