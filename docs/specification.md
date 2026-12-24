@@ -169,7 +169,9 @@ runners; the 32x64 tier sets 8 and the operator-only AWS and BAIF profiles set
 32. The count changes how fast con-ron decides, not what it checks.
 
 `PalomarSubmission/toolchains.json` is closed to exactly the fields
-`schema_version` and `minimum`; it neither selects nor pins trusted tools. The
+`schema_version`, `minimum` and `excluded`. `excluded` names individual Lean
+releases the verifier refuses, each with the reason and the next action shown
+to the submitter. The file neither selects nor pins trusted tools. The
 verifier derives the `lean4export` release tag from the submitted Lean version,
 resolves that tag once to an exact commit, and records the commit. Comparator,
 NanoDa, con-ron, and Landrun use fixed verifier pins. The mechanical and render reports
