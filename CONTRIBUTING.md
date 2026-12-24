@@ -199,9 +199,11 @@ corrections retain their registered source and are not retroactively rejected.
 
 - The `lean-toolchain` file must name a Lean release, in the form
   `leanprover/lean4:<version>`, no older than the minimum recorded in
-  `toolchains.json` in the [PalomarSubmission repository][submission-repo].
-  That closed file contains exactly the fields `schema_version` and `minimum`.
-  It neither selects nor pins trusted tools. The verifier derives the
+  `toolchains.json` in the [PalomarSubmission repository][submission-repo],
+  and not one of the releases that file excludes (currently v4.38.0-rc1, whose
+  `lake comparator` cannot start its sandbox). That closed file contains exactly
+  the fields `schema_version`, `minimum` and `excluded`. It neither selects nor
+  pins trusted tools. The verifier derives the
   `lean4export` release tag from the submitted Lean version, resolves that tag
   once to an exact commit, and records the commit. Comparator, NanoDa, con-ron
   and Landrun use fixed verifier pins. The mechanical and render reports record
